@@ -48,11 +48,15 @@ Everything runs in a Kaggle notebook on an NVIDIA T4 (16 GB, the same Turing gen
 
 ## Pending benchmarks
 
-The following GGUF ladders are configured, but have not passed the T4 smoke checks or a full benchmark:
+- [Gemma 4 E2B IT](models/gemma-4-e2b-it.yaml): awaiting native-tool and T4 offload preflight.
+- Qwen3.5-4B: a separate pinned serial rerun is pending; the historical ladder remains above.
 
-- [Llama 3.2 3B Instruct](models/llama-3.2-3b-instruct.yaml)
-- [Phi-4 Mini Instruct](models/phi-4-mini-instruct.yaml)
-- [Gemma 3 4B IT](models/gemma-3-4b-it.yaml)
+Models excluded from the current comparison:
+
+- [Phi-4 Mini Instruct](models/phi-4-mini-tool-template.md): both precision variants returned no structured calls on the five-case smoke test, even after a template compatibility fix.
+- [Gemma 3 4B IT](models/gemma-tool-compatibility.md): the pinned GGUF templates do not support the native tool API used by the benchmark. No GPU ladder was run; Gemma 4 is the replacement candidate.
+
+These are compatibility exclusions, not zero task scores or quantization failures.
 
 ## Adding a model
 

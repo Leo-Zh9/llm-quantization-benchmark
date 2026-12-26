@@ -6,7 +6,7 @@ released: 2025-03-12
 params: 4B dense
 license: Gemma
 reference: BF16
-notes: "Text-only community GGUF conversion; excludes vision projector. Tool-call template and T4 offload require smoke checks before a full run."
+notes: "Text-only community GGUF conversion; excludes vision projector. Pinned BF16 and Q4 templates lack native tool handling; excluded from the current native-tool protocol without a GPU run."
 quants:
   BF16: gemma-3-4b-it-BF16.gguf
   Q8_0: gemma-3-4b-it-Q8_0.gguf
