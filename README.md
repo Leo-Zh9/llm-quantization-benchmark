@@ -13,6 +13,7 @@ Recommended quant per VRAM budget: the smallest file within 1 point of the best 
 |---|---|---|---|---|---|---|---|---|---|
 | [Qwen3.5-4B](reports/qwen3.5-4b.md) | 2026-03-02 | 4B dense | Q4_K_M | Q4_K_M | Q4_K_M | Q4_K_M | Q4_K_M | UD-IQ3_XXS | legacy / concurrent; input/scorer hashes unrecorded |
 | [Ministral 3 3B Instruct](reports/ministral-3-3b-instruct-2512.md) | 2025-12-02 | 3.4B dense | Q5_K_M | Q5_K_M | Q5_K_M | Q5_K_M | Q5_K_M | none tested | serial; input/scorer hashes recorded |
+| [Llama 3.2 3B Instruct](reports/llama-3.2-3b-instruct.md) | 2024-09-25 | 3B dense | Q8_0 | BF16 | BF16 | BF16 | BF16 | Q4_K_M | serial; input/scorer hashes recorded |
 <!-- report:end -->
 
 ## What I measure
