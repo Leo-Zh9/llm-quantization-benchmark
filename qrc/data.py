@@ -1,5 +1,6 @@
 """Download the source benchmarks once and freeze fixed subsets into data/*.jsonl."""
 import gzip
+import hashlib
 import io
 import json
 import random
@@ -16,8 +17,9 @@ SOURCES = {
     "gsm8k": "https://raw.githubusercontent.com/openai/grade-school-math/3101c7d5072418e28b9008a6636bde82a006892c/grade_school_math/data/test.jsonl",
     "bbh": "https://raw.githubusercontent.com/suzgunmirac/BIG-Bench-Hard/9ee07bd481feebf959a6b59d61ea57bdcf30964d/bbh/{task}.json",
     "ifeval": "https://raw.githubusercontent.com/google-research/google-research/4f8b1d34ffe4f6440b4ed5a14af16b22699e8546/instruction_following_eval/data/input_data.jsonl",
-    "wikitext": "https://huggingface.co/datasets/ggml-org/ci/resolve/main/wikitext-2-raw-v1.zip",
+    "wikitext": "https://huggingface.co/datasets/ggml-org/ci/resolve/927b3642933080f1b0e811e2f916e14c292992f9/wikitext-2-raw-v1.zip",
 }
+WIKITEXT_SHA256 = "173c87a53759e0201f33e0ccf978e510c2042d7f2cb78229d9a50d79b9e7dd08"
 BBH_TASKS = ["boolean_expressions", "date_understanding", "logical_deduction_five_objects",
              "tracking_shuffled_objects_five_objects", "multistep_arithmetic_two", "web_of_lies"]
 SIZES = {"coding": 80, "math": 120, "reasoning_per_task": 20, "instruct": 80, "tools_per_split": 40}
@@ -46,6 +48,8 @@ def wikitext():
     if not target.exists():
         CACHE.mkdir(parents=True, exist_ok=True)
         zipfile.ZipFile(io.BytesIO(get(SOURCES["wikitext"]))).extractall(CACHE)
+    if hashlib.sha256(target.read_bytes()).hexdigest() != WIKITEXT_SHA256:
+        raise ValueError(f"unexpected Wikitext test split checksum: {target}")
     return target
 
 

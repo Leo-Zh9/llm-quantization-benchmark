@@ -2,8 +2,9 @@ import csv
 import json
 from pathlib import Path
 
-from .config import REPORTS, RESULTS, ROOT, Model, all_models
+from .config import REPORTS, RESULTS, ROOT, Model, all_models, slug
 from .suites import LABELS
+from .audit import validate
 
 BUDGETS_GB = [6, 8, 12, 16, 24]
 HEADROOM_MIB = 512  # desktop, browser and driver overhead on a card that also drives a display
@@ -44,7 +45,8 @@ def table_rows(m: Model, data: dict) -> list[dict]:
             continue
         row = {"quant": quant, "size_gb": r.get("size_gb"), "reference": quant == m.reference,
                "kld": (r.get("kld") or {}).get("kld_mean"), "top1": (r.get("kld") or {}).get("same_top_p"),
-               "ppl": (r.get("kld") or {}).get("ppl")}
+               "ppl": (r.get("kld") or {}).get("ppl"),
+               "quality_gpu": slug(ref["tasks_env"]["gpu"])}
         ret = []
         for s in LABELS:
             if s in r["tasks"] and s in ref["tasks"]:
@@ -53,7 +55,10 @@ def table_rows(m: Model, data: dict) -> list[dict]:
                 row[f"{s}_ret"] = 100 * row[s] / base if base else None
                 if base:
                     ret.append(row[f"{s}_ret"])
-        row["overall"] = sum(ret) / len(ret) if ret else None
+        row["overall"] = sum(ret) / len(ret) if len(ret) == len(LABELS) else None
+        row["macro_accuracy_pct"] = sum(row[s] for s in LABELS) / len(LABELS) if all(s in row for s in LABELS) else None
+        row["macro_delta_pp"] = (row["macro_accuracy_pct"] - sum(ref["tasks"][s]["score"] for s in LABELS) / len(LABELS)
+                                 if row["macro_accuracy_pct"] is not None else None)
         rets = [s for s in LABELS if row.get(f"{s}_ret") is not None]
         row["worst"] = min(rets, key=lambda s: row[f"{s}_ret"]) if rets else None
         items = _items(m, quant)
@@ -74,19 +79,16 @@ def table_rows(m: Model, data: dict) -> list[dict]:
 
 
 def _vram(row) -> float | None:
-    vals = [s["vram8k"] for s in row.get("speed", {}).values() if s.get("vram8k")]
-    return min(vals) if vals else None
+    return row.get("speed", {}).get(row.get("quality_gpu"), {}).get("vram8k")
 
 
 def _tg(row):
-    for s in row.get("speed", {}).values():
-        if s.get("tg"):
-            return s["tg"], s["gpu"]
-    return None, None
+    s = row.get("speed", {}).get(row.get("quality_gpu"), {})
+    return s.get("tg"), s.get("gpu")
 
 
 def pick(rows: list, budget_gb: int):
-    fits = [r for r in rows if _vram(r) and _vram(r) + HEADROOM_MIB <= budget_gb * 1024 and r["overall"]]
+    fits = [r for r in rows if _vram(r) and _vram(r) + HEADROOM_MIB <= budget_gb * 1024 and r["overall"] is not None]
     if not fits:
         return None
     best = max(r["overall"] for r in fits)
@@ -96,9 +98,9 @@ def pick(rows: list, budget_gb: int):
 def falloff(rows: list):
     """Largest quant that keeps under 95% overall, or under 85% on any one suite."""
     for r in sorted(rows, key=lambda r: -r["size_gb"]):
-        if r["reference"] or r["overall"] is None:
+        if r["reference"]:
             continue
-        if r["overall"] < 95 or r[f"{r['worst']}_ret"] < 85:
+        if (r["overall"] is not None and r["overall"] < 95) or (r["worst"] and r[f"{r['worst']}_ret"] < 85):
             return r, r["worst"]
     return None, None
 
@@ -122,6 +124,13 @@ def _f(v, fmt="{:.0f}", none="—"):
     return none if v is None else fmt.format(v)
 
 
+def cohort(ref: dict) -> str:
+    workers = ref["tasks"]["longctx"].get("workers")
+    mode = "serial" if workers == 1 else "legacy / concurrent" if workers is None else f"{workers} workers"
+    evidence = "input/scorer hashes recorded" if ref.get("input_sha256") and ref.get("scoring_sha256") else "input/scorer hashes unrecorded"
+    return f"{mode}; {evidence}"
+
+
 def model_page(m: Model, rows: list, data: dict) -> str:
     ref = data["quality"][m.reference]
     gpus = {g: s["gpu"] for r in rows for g, s in r.get("speed", {}).items()}
@@ -132,7 +141,7 @@ def model_page(m: Model, rows: list, data: dict) -> str:
     lines = [f"# {m.name}", "",
              " · ".join(x for x in (f"Released {m.released}", m.params, m.license) if x)
              + f" · GGUFs from [{m.repo}]({repo_url})", "",
-             f"**Verdict:** {verdict(rows)}", ""]
+             f"**Verdict:** {verdict(rows)}", "", f"**Long-context protocol:** {cohort(ref)}.", ""]
     if m.notes:
         lines += [m.notes, ""]
     if (RESULTS / m.slug / "README.md").exists():
@@ -140,11 +149,11 @@ def model_page(m: Model, rows: list, data: dict) -> str:
     head = ["Quant", "GB", "VRAM 8k", "VRAM 32k"]
     for g in gpus.values():
         head += [f"tok/s {g}", f"prefill {g}"]
-    head += ["KLD", "Top-1 same"] + [LABELS[s] for s in LABELS] + ["Overall", "Worst", "Flips"]
+    head += ["KLD", "Top-1 same"] + [LABELS[s] for s in LABELS] + ["Overall retained", "Worst", "Flips", "Macro accuracy", "Delta pp"]
     lines += ["| " + " | ".join(head) + " |", "|" + "---|" * len(head)]
     for r in rows:
         sp = r.get("speed", {})
-        any_sp = next(iter(sp.values()), {})
+        any_sp = sp.get(r.get("quality_gpu"), {})
         cells = [f"**{r['quant']}**" if r["reference"] else r["quant"], _f(r["size_gb"], "{:.2f}"),
                  _f(any_sp.get("vram8k") and any_sp["vram8k"] / 1024, "{:.1f} GB"),
                  _f(any_sp.get("vram32k") and any_sp["vram32k"] / 1024, "{:.1f} GB")]
@@ -159,18 +168,19 @@ def model_page(m: Model, rows: list, data: dict) -> str:
             cells += [_f(r.get(f"{s}_ret"), "{:.0f}%") for s in LABELS]
             worst = f"{LABELS[r['worst']]} {r[r['worst'] + '_ret']:.0f}%" if r["worst"] else "—"
             cells += [_f(r["overall"], "{:.1f}%"), worst, _f(r["flips"], "{:.1f}%")]
+        cells += [_f(r["macro_accuracy_pct"], "{:.2f}%"), _f(r["macro_delta_pp"], "{:+.2f}")]
         lines.append("| " + " | ".join(cells) + " |")
     n = {s: ref["tasks"][s]["n"] for s in LABELS if s in ref["tasks"]}
     lines += ["",
               f"The {m.reference} row shows raw scores (% correct). Every other row is the % of the {m.reference} "
-              "score it keeps. Overall is the mean across suites; Worst is the suite that lost the most. "
-              f"Flips is the share of items whose pass/fail differs from {m.reference}, which shows damage "
+              "score it keeps. Overall equally weights all six suites and is undefined if any reference score is zero; Worst is the measurable suite that lost the most. "
+              f"Macro accuracy is the equal-weight mean of absolute suite accuracies; Delta pp is its percentage-point difference from {m.reference}. Flips is the share of items whose pass/fail differs from {m.reference}, which shows damage "
               "that averages hide. With "
               f"{min(n.values())}–{max(n.values())} items per suite, gaps under ~5 points on one suite are noise.",
               "",
               f"Quality measured on {env.get('gpu', '?')} with llama.cpp {env.get('llama_cpp', '?')}; KLD over "
               f"{ref.get('kld_env', {}).get('chunks', '?')}×512 tokens of wikitext-2 against {m.reference}. "
-              "VRAM is llama.cpp's own CUDA buffer total (weights + KV + compute) with every layer on the GPU. "
+              "VRAM is llama.cpp's own CUDA buffer total (weights + KV + compute) on the quality-run GPU, with every layer on the GPU. "
               "\\* = didn't fit on that card, so some layers ran on the CPU.", ""]
     return "\n".join(lines)
 
@@ -178,26 +188,36 @@ def model_page(m: Model, rows: list, data: dict) -> str:
 def build():
     REPORTS.mkdir(exist_ok=True)
     summary, csv_rows = [], []
+    audited = []
     for m in sorted(all_models(), key=lambda m: m.released, reverse=True):
         data = collect(m)
-        rows = table_rows(m, data)
-        if not rows:
+        if not data["quality"]:
             continue
+        validate(m)
+        audited.append((m, data))
+    for m, data in audited:
+        rows = table_rows(m, data)
+        ref = data["quality"][m.reference]
         (REPORTS / f"{m.slug}.md").write_text(model_page(m, rows, data), encoding="utf-8")
         picks = [pick(rows, b) for b in BUDGETS_GB]
         r, worst = falloff(rows)
         summary.append(f"| [{m.name}](reports/{m.slug}.md) | {m.released} | {m.params} | "
                        + " | ".join(p["quant"] if p else "—" for p in picks)
-                       + f" | {r['quant'] if r else 'none tested'} |")
+                       + f" | {r['quant'] if r else 'none tested'} | {cohort(ref)} |")
         for row in rows:
             tg, g = _tg(row)
             csv_rows.append({"model": m.name, "released": m.released, "quant": row["quant"], "size_gb": row["size_gb"],
                              "vram_8k_mib": _vram(row), "tg128": tg, "speed_gpu": g, "kld": row["kld"],
                              "same_top1_pct": row["top1"], **{s: row.get(s) for s in LABELS},
                              "overall_retained_pct": None if row["reference"] else row["overall"],
-                             "flips_pct": row["flips"]})
-    head = ["| Model | Released | Params | " + " | ".join(f"{b} GB" for b in BUDGETS_GB) + " | Quality drops at |",
-            "|" + "---|" * (4 + len(BUDGETS_GB))]
+                             "flips_pct": row["flips"], "macro_accuracy_pct": row["macro_accuracy_pct"],
+                             "macro_delta_pp": row["macro_delta_pp"], "protocol": cohort(ref),
+                             "model_revision": m.revision or "unrecorded",
+                             "input_sha256": json.dumps(ref.get("input_sha256"), sort_keys=True),
+                             "scoring_sha256": json.dumps(ref.get("scoring_sha256"), sort_keys=True),
+                             "task_settings": json.dumps(ref.get("task_settings"), sort_keys=True)})
+    head = ["| Model | Released | Params | " + " | ".join(f"{b} GB" for b in BUDGETS_GB) + " | Quality drops at | Protocol |",
+            "|" + "---|" * (5 + len(BUDGETS_GB))]
     block = "\n".join([START, *(head + summary if summary else ["_First model in progress._"]), END])
     readme = ROOT / "README.md"
     text = readme.read_text(encoding="utf-8")

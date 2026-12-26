@@ -9,9 +9,9 @@ So for each notable release I run every common quant through the same harness, o
 Recommended quant per VRAM budget: the smallest file within 1 point of the best quality that fits, leaving 0.5 GB for the desktop, at 8k context. "Quality drops at" is the largest quant that keeps under 95% of full-precision task scores overall, or under 85% on any single suite, since one broken skill (say, tool calling) is what bites in practice. Click a model for the full table.
 
 <!-- report:start -->
-| Model | Released | Params | 6 GB | 8 GB | 12 GB | 16 GB | 24 GB | Quality drops at |
-|---|---|---|---|---|---|---|---|---|
-| [Qwen3.5-4B](reports/qwen3.5-4b.md) | 2026-03-02 | 4B dense | Q4_K_M | Q4_K_M | Q4_K_M | Q4_K_M | Q4_K_M | UD-IQ3_XXS |
+| Model | Released | Params | 6 GB | 8 GB | 12 GB | 16 GB | 24 GB | Quality drops at | Protocol |
+|---|---|---|---|---|---|---|---|---|---|
+| [Qwen3.5-4B](reports/qwen3.5-4b.md) | 2026-03-02 | 4B dense | Q4_K_M | Q4_K_M | Q4_K_M | Q4_K_M | Q4_K_M | UD-IQ3_XXS | legacy / concurrent; input/scorer hashes unrecorded |
 <!-- report:end -->
 
 ## What I measure
@@ -35,14 +35,14 @@ Quality is reported as the % of the full-precision score each quant keeps. I als
 Ground rules:
 
 - Greedy decoding, thinking off, same prompts for every quant. Thinking mode would be more accurate but makes a full ladder take days instead of hours.
-- The full-precision reference is the BF16 release converted to F16, since Turing GPUs like the T4 have no BF16 math. Model weights sit well inside F16's range, so the copy is lossless in practice.
+- The reference is the uploader's BF16 GGUF converted to F16 for T4 compatibility. It is a 16-bit reference, not FP32 or an independently verified lossless conversion; the source label remains BF16. Quantization comparisons are against that converted reference.
 - Quants come from one uploader per model (named on the model page), as people actually download them. I don't requantize.
-- The subsets are frozen in `data/` with a fixed seed, so numbers stay comparable across models and over time.
-- ~100 items per suite means about ±4 points of noise on a single suite. Overall and flips are steadier. Read small gaps as ties.
+- The six subsets and their item IDs are frozen in `data/` with a fixed seed. New runs record SHA-256 for each subset, the pinned Wikitext corpus and request/scoring source files; task server settings are also saved. The audit rejects differing fingerprints or settings within a ladder.
+- Small differences are descriptive, not a statistical significance test. The one-point tie rule is a practical heuristic, not a confidence interval.
 
 ## Hardware
 
-Everything runs in a Kaggle notebook on an NVIDIA T4 (16 GB, the same Turing generation as an RTX 2060/2070/2080). VRAM numbers carry over to any CUDA card. Speed is the T4's. Consumer cards with more memory bandwidth decode faster, roughly in proportion to bandwidth.
+Everything runs in a Kaggle notebook on an NVIDIA T4 (16 GB, the same Turing generation as an RTX 2060/2070/2080). VRAM and speed are measured on the T4; CUDA allocator differences, device architecture and offload settings can change both. The budget recommendations use the quality-run GPU measurements, not the best result from a different card.
 
 ## Pending benchmarks
 
@@ -81,4 +81,12 @@ kaggle/       notebook that runs the whole thing on a free T4
 
 Benchmarks: HumanEval (MIT), GSM8K (MIT), BIG-Bench Hard (MIT), IFEval (Apache-2.0), BFCL (Apache-2.0), wikitext-2 (CC BY-SA). Source URLs and commits are pinned in `qrc/data.py`.
 
-Long-context requests now run one at a time in the shared 32k KV pool. The original Qwen run used two concurrent requests; the frozen document text, answers and scoring are unchanged. Each new long-context task record includes its worker count.
+## Comparing models
+
+Each row recommends a quantization of one model, not the best model overall. Raw scores are percentages correct on the same frozen items. Retention is quant accuracy divided by its own 16-bit reference accuracy; a weak model that retains 100% can still be worse than a stronger model that retains 95%. The CSV includes equal-weight six-suite macro accuracy and its percentage-point delta from the reference. Overall retention is undefined if any reference suite has zero accuracy. KLD, top-1 agreement and perplexity use the model's own tokenizer and logits and are only directly interpreted within its quant ladder.
+
+Long-context tiers are approximate token lengths, built from identical text at fixed character offsets; tokenizers differ. Actual prompt lengths are saved per item. Do not interpret the nominal tiers as identical token counts across families. Long-context requests now run one at a time in the shared 32k KV pool.
+
+Historical Qwen results used two concurrent requests and did not record input hashes or a pinned model revision or scorer hashes. They remain auditable within that ladder, but are not a strict cross-model execution cohort with the serial runs. A completed serial run without input/scorer hashes (such as a run started before hash recording) remains a valid within-model report and is labeled accordingly.
+
+Strict cross-model claims require matching frozen input hashes, the same suite/scoring revision, generation budgets, llama.cpp build, GPU type and task concurrency. Quant files should be pinned to their actual uploader revisions; different quantization recipes may share the same format name. Rerun Qwen in a separate serial, pinned model configuration and preserve the original archive rather than relabeling or replacing the historical measurements. New results must be audited before publication; run partial tests with `--no-report`.

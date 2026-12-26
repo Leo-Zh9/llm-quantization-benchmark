@@ -103,3 +103,33 @@ def test_revision_is_pinned():
     assert len(m.revision) == 40
     assert m.dir.name == m.revision
     assert "F16-from-BF16" in m.path(m.reference).name
+
+
+def test_audit_rejects_mixed_input_fingerprints(qwen):
+    m, root = qwen
+    p = root / m.slug / "quality" / "Q4_K_M.json"
+    r = json.loads(p.read_text())
+    r["input_sha256"] = {"coding": "not-the-same"}
+    p.write_text(json.dumps(r))
+    with pytest.raises(ValueError, match="inconsistent input hashes"):
+        audit.validate(m, root)
+
+
+def test_audit_rejects_mixed_longctx_concurrency(qwen):
+    m, root = qwen
+    p = root / m.slug / "quality" / "Q4_K_M.json"
+    r = json.loads(p.read_text())
+    r["tasks"]["longctx"]["workers"] = 1
+    p.write_text(json.dumps(r))
+    with pytest.raises(ValueError, match="inconsistent long-context concurrency"):
+        audit.validate(m, root)
+
+
+def test_audit_rejects_mixed_scorer_fingerprints(qwen):
+    m, root = qwen
+    p = root / m.slug / "quality" / "Q4_K_M.json"
+    r = json.loads(p.read_text())
+    r["scoring_sha256"] = {"suites.py": "different-revision"}
+    p.write_text(json.dumps(r))
+    with pytest.raises(ValueError, match="inconsistent scoring_sha256"):
+        audit.validate(m, root)

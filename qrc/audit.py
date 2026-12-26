@@ -1,12 +1,15 @@
+import hashlib
 import json
 import math
+import re
 import shutil
 import tempfile
 import zipfile
 from pathlib import Path, PurePosixPath
 
-from .config import RESULTS, Model, all_models, slug
+from .config import DATA, RESULTS, Model, all_models, slug
 from .run import KLD_CHUNKS
+from .data import WIKITEXT_SHA256
 from .suites import SUITES, load
 
 
@@ -37,6 +40,20 @@ def validate(m: Model, root: Path = RESULTS, full_offload: bool = False):
     build = env["llama_cpp"]
     _check(gpu != "CPU" and build != "unknown", "invalid quality environment")
     ids = {s: {_id(it) for it in load(s)} for s in SUITES}
+    fingerprints = ref.get("input_sha256")
+    protocol_keys = ("input_sha256", "scoring_sha256", "task_settings")
+    _check(all(ref.get(k) is None for k in protocol_keys) or all(ref.get(k) is not None for k in protocol_keys),
+           "incomplete protocol evidence")
+    if fingerprints is not None:
+        scoring = ref["scoring_sha256"]
+        _check(set(scoring) == {"suites.py", "ifeval.py", "client.py"} and
+               all(isinstance(h, str) and re.fullmatch(r"[a-f0-9]{64}", h) for h in scoring.values()),
+               "invalid scoring hashes")
+        _check(ref["task_settings"].get("longctx_workers") == ref["tasks"]["longctx"].get("workers"),
+               "long-context settings differ from measured tasks")
+        expected_hashes = {s: hashlib.sha256((DATA / f"{s}.jsonl").read_bytes()).hexdigest() for s in SUITES}
+        expected_hashes["wikitext"] = WIKITEXT_SHA256
+        _check(fingerprints == expected_hashes, "input hashes differ from the frozen datasets")
     total = 0
     for q, filename in m.quants.items():
         tag = f"{m.slug}/{q}"
@@ -44,6 +61,9 @@ def validate(m: Model, root: Path = RESULTS, full_offload: bool = False):
         _check(r["quant"] == q and r["model"] == m.name and r["file"] == filename
                and r["reference"] == (q == m.reference), f"{tag}: model metadata mismatch")
         _check(not m.revision or r.get("revision") == m.revision, f"{tag}: wrong model revision")
+        _check(r.get("input_sha256") == fingerprints, f"{tag}: inconsistent input hashes")
+        for key in ("scoring_sha256", "task_settings"):
+            _check(r.get(key) == ref.get(key), f"{tag}: inconsistent {key}")
         _check(_number(r.get("size_gb")) and r["size_gb"] > 0, f"{tag}: invalid file size")
         _check(r["tasks_env"] == env and r["kld_env"] == {**env, "chunks": KLD_CHUNKS},
                f"{tag}: inconsistent quality environment or KL chunks")

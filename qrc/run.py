@@ -1,14 +1,17 @@
+import hashlib
 import json
 import subprocess
 import time
 from datetime import date
+from pathlib import Path
 
 from huggingface_hub import hf_hub_download
 
 from . import llama
 from .client import chat, run_all
-from .config import Model, exe, gpu, llama_build
+from .config import DATA, Model, exe, gpu, llama_build
 from .suites import SUITES, load
+from .data import wikitext
 
 KLD_CHUNKS = 40
 TASK_CTX = 32768
@@ -111,6 +114,13 @@ def _order(m: Model, quants):
     return [q for q in order if not quants or q in quants]
 
 
+def input_fingerprints():
+    files = {s: DATA / f"{s}.jsonl" for s in SUITES}
+    files["wikitext"] = wikitext()
+    return {name: hashlib.sha256(path.read_bytes()).hexdigest() for name, path in files.items()}
+
+
+
 def quality(m: Model, quants=None, suites=None, force=False, cleanup=False, limit=None, chunks=KLD_CHUNKS):
     """KL divergence vs the reference and the task suites. GPU-independent up to kernel noise."""
     llama.require_gpu()
@@ -118,10 +128,23 @@ def quality(m: Model, quants=None, suites=None, force=False, cleanup=False, limi
     out = m.quality_dir()
     suites = suites or list(SUITES)
     base_logits = m.dir / f"kld-base-{chunks}.bin"
+    fingerprints = input_fingerprints()
+    scoring = {name: hashlib.sha256(Path(__file__).with_name(name).read_bytes()).hexdigest()
+               for name in ("suites.py", "ifeval.py", "client.py")}
+    settings = {"context": TASK_CTX, "slots": TASK_SLOTS, "longctx_workers": 1,
+                "server_args": m.server_args, "chat_template_kwargs": m.chat_template_kwargs}
+    protocol = {"input_sha256": fingerprints, "scoring_sha256": scoring, "task_settings": settings}
     for q in _order(m, quants):
         path = out / f"{q}.json"
         r = _record(path, {"model": m.name, "quant": q, "file": m.quants[q], "reference": q == m.reference,
                            **({"revision": m.revision} if m.revision else {})})
+        if ("tasks" in r or "kld" in r) and any(r.get(k) != v for k, v in protocol.items()):
+            raise ValueError(f"{m.slug}/{q}: existing results have a different or unrecorded protocol; use a fresh results directory")
+        env = {"gpu": g["name"], "llama_cpp": build}
+        if ("tasks_env" in r and r["tasks_env"] != env) or (
+                "kld_env" in r and r["kld_env"] != {**env, "chunks": chunks}):
+            raise ValueError(f"{m.slug}/{q}: existing results have a different GPU/build or KL context; use a fresh results directory")
+        r.update(protocol)
         print(f"[quality {m.name} {q}]", flush=True)
         download(m, q)
         r["size_gb"] = round(m.path(q).stat().st_size / 1e9, 2)
