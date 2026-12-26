@@ -1,0 +1,42 @@
+{
+ "model": "Ministral 3 3B Instruct",
+ "quant": "Q5_K_M",
+ "gpu": {
+  "name": "Tesla T4",
+  "vram_mib": 15360,
+  "driver": "580.178.04",
+  "slug": "tesla-t4"
+ },
+ "llama_cpp": "b13350 (557d16642)",
+ "revision": "eb599d408350ea2bb60452cb86be7c7b2fc28227",
+ "vram": {
+  "8192": {
+   "fits": true,
+   "buffers_mib": {
+    "model": 2351.54,
+    "KV": 832.0,
+    "compute": 92.02
+   },
+   "total_mib": 3275.6,
+   "layers_on_gpu": "27/27"
+  },
+  "32768": {
+   "fits": true,
+   "buffers_mib": {
+    "model": 2351.54,
+    "KV": 3328.0,
+    "compute": 116.02
+   },
+   "total_mib": 5795.6,
+   "layers_on_gpu": "27/27"
+  }
+ },
+ "updated": "2026-12-26",
+ "bench": {
+  "ngl": 99,
+  "pp512": 2443.2,
+  "pp512_sd": 15.3,
+  "tg128": 67.4,
+  "tg128_sd": 0.7
+ }
+}

@@ -1,0 +1,80 @@
+{
+ "model": "Ministral 3 3B Instruct",
+ "quant": "Q4_K_M",
+ "file": "Ministral-3-3B-Instruct-2512-Q4_K_M.gguf",
+ "reference": false,
+ "revision": "eb599d408350ea2bb60452cb86be7c7b2fc28227",
+ "input_sha256": {
+  "coding": "0aae3e9dba12ec7582ce24424814a8c7e65c15c32c231eee00de71b986e682ea",
+  "math": "e5283c7294c38a3526fa9e2e9f1681459b3b05fa5fcf8f9e0db9dd1128f73c4b",
+  "reasoning": "d7005f60da4cd8e463f692082e903f550ad271e57cd095b3f95d3a115fb5a604",
+  "longctx": "03f5a05308048d76441b5f664911f85b93fd84f682504f536c6056d832908add",
+  "tools": "c1698e5a17af55ba995161fdf141e67cda780f40445a2c3f547ca03d43323336",
+  "instruct": "358c060d303a7ab9b14d01a78ed106f8a110c3ce4dfa47f4c55d057e52fe1c28",
+  "wikitext": "173c87a53759e0201f33e0ccf978e510c2042d7f2cb78229d9a50d79b9e7dd08"
+ },
+ "scoring_sha256": {
+  "suites.py": "6559bdf7283e680e16654b6a4932e90a8f1965ed32c23e30e5867629868ac57d",
+  "ifeval.py": "1e349cc168526049bf3e4c87b51a53bcb72ad1695b371dab895da8cd9b30f9e9",
+  "client.py": "054b273c4ef6df3874303647d7c299f96dd54152499f6a12183af455223c0041"
+ },
+ "task_settings": {
+  "context": 32768,
+  "slots": 4,
+  "longctx_workers": 1,
+  "server_args": [],
+  "chat_template_kwargs": {}
+ },
+ "size_gb": 2.15,
+ "kld": {
+  "ppl": 8.210301,
+  "ppl_ratio": 1.019378,
+  "kld_mean": 0.026497,
+  "kld_p99": 0.2266,
+  "kld_max": 1.706281,
+  "same_top_p": 91.98
+ },
+ "kld_env": {
+  "gpu": "Tesla T4",
+  "llama_cpp": "b13350 (557d16642)",
+  "chunks": 40
+ },
+ "updated": "2026-12-26",
+ "tasks": {
+  "coding": {
+   "score": 78.75,
+   "n": 80,
+   "seconds": 102
+  },
+  "math": {
+   "score": 88.33,
+   "n": 120,
+   "seconds": 135
+  },
+  "reasoning": {
+   "score": 60.0,
+   "n": 120,
+   "seconds": 204
+  },
+  "longctx": {
+   "score": 100.0,
+   "n": 36,
+   "seconds": 250,
+   "workers": 1
+  },
+  "tools": {
+   "score": 91.25,
+   "n": 80,
+   "seconds": 32
+  },
+  "instruct": {
+   "score": 46.25,
+   "n": 80,
+   "seconds": 288
+  }
+ },
+ "tasks_env": {
+  "gpu": "Tesla T4",
+  "llama_cpp": "b13350 (557d16642)"
+ }
+}

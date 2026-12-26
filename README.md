@@ -12,6 +12,7 @@ Recommended quant per VRAM budget: the smallest file within 1 point of the best 
 | Model | Released | Params | 6 GB | 8 GB | 12 GB | 16 GB | 24 GB | Quality drops at | Protocol |
 |---|---|---|---|---|---|---|---|---|---|
 | [Qwen3.5-4B](reports/qwen3.5-4b.md) | 2026-03-02 | 4B dense | Q4_K_M | Q4_K_M | Q4_K_M | Q4_K_M | Q4_K_M | UD-IQ3_XXS | legacy / concurrent; input/scorer hashes unrecorded |
+| [Ministral 3 3B Instruct](reports/ministral-3-3b-instruct-2512.md) | 2025-12-02 | 3.4B dense | Q5_K_M | Q5_K_M | Q5_K_M | Q5_K_M | Q5_K_M | none tested | serial; input/scorer hashes recorded |
 <!-- report:end -->
 
 ## What I measure
