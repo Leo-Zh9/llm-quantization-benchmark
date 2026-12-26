@@ -1,4 +1,4 @@
-# Quantization report card
+# Quantization Benchmark
 
 Every new open-weight model ships with a dozen GGUF quants, and the advice on which one to download is mostly anecdotes and perplexity numbers. Perplexity and KL divergence don't always track what I care about: whether the model still writes working code, gets the math right, calls tools correctly and follows instructions.
 

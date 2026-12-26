@@ -4,7 +4,7 @@ from .config import load_model
 
 
 def main():
-    ap = argparse.ArgumentParser(prog="qrc", description="GGUF quantization report card")
+    ap = argparse.ArgumentParser(prog="qrc", description="GGUF quantization benchmark")
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("fetch-data", help="freeze the benchmark subsets into data/")
     for name in ("quality", "speed", "all"):
