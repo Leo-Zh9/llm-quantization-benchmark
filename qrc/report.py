@@ -126,9 +126,12 @@ def model_page(m: Model, rows: list, data: dict) -> str:
     ref = data["quality"][m.reference]
     gpus = {g: s["gpu"] for r in rows for g, s in r.get("speed", {}).items()}
     env = ref.get("tasks_env", {})
+    repo_url = f"https://huggingface.co/{m.repo}"
+    if m.revision:
+        repo_url += f"/tree/{m.revision}"
     lines = [f"# {m.name}", "",
              " · ".join(x for x in (f"Released {m.released}", m.params, m.license) if x)
-             + f" · GGUFs from [{m.repo}](https://huggingface.co/{m.repo})", "",
+             + f" · GGUFs from [{m.repo}]({repo_url})", "",
              f"**Verdict:** {verdict(rows)}", ""]
     if m.notes:
         lines += [m.notes, ""]

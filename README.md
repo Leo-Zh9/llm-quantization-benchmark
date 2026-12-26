@@ -47,14 +47,16 @@ Everything runs in a Kaggle notebook on an NVIDIA T4 (16 GB, the same Turing gen
 ## Adding a model
 
 1. Add `models/<slug>.yaml`: the Hugging Face repo, the full-precision file as `reference`, and the quant files to grade.
-2. Commit and push it, then run [`kaggle/run.ipynb`](kaggle/run.ipynb) on Kaggle with `MODEL = "<slug>"` (Save Version → Save & Run All, GPU T4 ×2, internet on). A 4B model takes about three hours.
+2. Commit and push it, then run [`kaggle/run.ipynb`](kaggle/run.ipynb) on Kaggle with `MODEL = "<slug>"` (Save Version → Save & Run All, GPU T4 ×2, internet on). A 4B model takes about three hours. For a new architecture, set `SMOKE = True` first to check speed, VRAM and the tool-call path; reset it to `False` for the full ladder.
 3. Download `results.zip` from the notebook's output and run:
 
 ```
 python -m qrc ingest results.zip
 ```
 
-That unpacks the results and regenerates this README, `reports/<slug>.md` and `results/summary.csv`.
+That first audits the complete model ladder against the frozen inputs, then unpacks the results and regenerates this README, `reports/<slug>.md` and `results/summary.csv`.
+
+To check an existing run without a GPU: `python -m qrc audit <slug>` (add `--full-offload` to require both VRAM contexts and the speed benchmark to fit). It checks item IDs, aggregate scores, request errors, KL chunks, build/GPU consistency and speed records. A limited smoke run never produces a results archive.
 
 To measure speed on your own GPU instead: `python -m qrc speed <slug>` adds a column for that card.
 

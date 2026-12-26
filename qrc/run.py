@@ -22,7 +22,7 @@ def download(m: Model, quant: str):
         return
     src = m.quants[quant]
     print(f"  downloading {src}", flush=True)
-    hf_hub_download(m.repo, src, local_dir=m.dir)
+    hf_hub_download(m.repo, src, revision=m.revision or None, local_dir=m.dir)
     if target.name != src:
         # BF16 reference -> F16 copy: Turing GPUs (T4, RTX 20xx) have no BF16 math, and BF16 fits in
         # F16 exactly except for values below F16's normal range, which a model's weights don't use.
@@ -34,6 +34,8 @@ def download(m: Model, quant: str):
 
 def _record(path, base: dict):
     r = json.loads(path.read_text()) if path.exists() else {}
+    if r and r.get("revision") != base.get("revision"):
+        raise ValueError(f"model revision changed; remove stale results at {path.parent}")
     r.update(base)
     return r
 
@@ -91,7 +93,8 @@ def quality(m: Model, quants=None, suites=None, force=False, cleanup=False, limi
     base_logits = m.dir / f"kld-base-{chunks}.bin"
     for q in _order(m, quants):
         path = out / f"{q}.json"
-        r = _record(path, {"model": m.name, "quant": q, "file": m.quants[q], "reference": q == m.reference})
+        r = _record(path, {"model": m.name, "quant": q, "file": m.quants[q], "reference": q == m.reference,
+                           **({"revision": m.revision} if m.revision else {})})
         print(f"[quality {m.name} {q}]", flush=True)
         download(m, q)
         r["size_gb"] = round(m.path(q).stat().st_size / 1e9, 2)
@@ -120,7 +123,8 @@ def speed(m: Model, quants=None, force=False, cleanup=False):
     out = m.speed_dir(g["slug"])
     for q in _order(m, quants):
         path = out / f"{q}.json"
-        r = _record(path, {"model": m.name, "quant": q, "gpu": g, "llama_cpp": build})
+        r = _record(path, {"model": m.name, "quant": q, "gpu": g, "llama_cpp": build,
+                           **({"revision": m.revision} if m.revision else {})})
         print(f"[speed {m.name} {q} on {g['name']}]", flush=True)
         download(m, q)
         if force or "vram" not in r:

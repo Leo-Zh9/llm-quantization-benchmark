@@ -54,13 +54,15 @@ class Model:
     reference: str
     quants: dict
     license: str = ""
+    revision: str = ""
     server_args: list = field(default_factory=list)
     chat_template_kwargs: dict = field(default_factory=dict)
     notes: str = ""
 
     @property
     def dir(self) -> Path:
-        return MODELS_DIR / self.slug
+        root = MODELS_DIR / self.slug
+        return root / self.revision if self.revision else root
 
     def path(self, quant: str) -> Path:
         name = self.quants[quant]

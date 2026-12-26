@@ -1,0 +1,14 @@
+name: Ministral 3 3B Instruct
+slug: ministral-3-3b-instruct-2512
+repo: mistralai/Ministral-3-3B-Instruct-2512-GGUF
+revision: eb599d408350ea2bb60452cb86be7c7b2fc28227
+released: 2025-12-02
+params: 3.4B dense
+license: Apache-2.0
+reference: BF16
+notes: "Text-only: excludes the 0.4B vision encoder. The official GGUF release has three quantized variants."
+quants:
+  BF16: Ministral-3-3B-Instruct-2512-BF16.gguf
+  Q8_0: Ministral-3-3B-Instruct-2512-Q8_0.gguf
+  Q5_K_M: Ministral-3-3B-Instruct-2512-Q5_K_M.gguf
+  Q4_K_M: Ministral-3-3B-Instruct-2512-Q4_K_M.gguf
