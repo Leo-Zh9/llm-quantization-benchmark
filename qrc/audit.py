@@ -50,13 +50,15 @@ def validate(m: Model, root: Path = RESULTS, full_offload: bool = False):
         keys = ["ppl"] if q == m.reference else ["ppl", "ppl_ratio", "kld_mean", "kld_p99", "kld_max", "same_top_p"]
         _check(all(_number(r["kld"].get(k)) for k in keys), f"{tag}: missing KL metrics")
         _check(set(r["tasks"]) == set(SUITES), f"{tag}: incomplete suites")
+        _check(r["tasks"]["longctx"].get("workers") == ref["tasks"]["longctx"].get("workers"),
+               f"{tag}: inconsistent long-context concurrency")
         for suite, expected in ids.items():
             path = quality / "items" / q / f"{suite}.jsonl"
             _check(path.is_file(), f"{tag}/{suite}: missing item outcomes")
             rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
             _check(len(rows) == len(expected) and {x["id"] for x in rows} == expected,
                    f"{tag}/{suite}: item IDs differ from frozen suite")
-            _check(all(type(x["ok"]) is bool and not x["content"].startswith("ERROR:") for x in rows),
+            _check(all(type(x["ok"]) is bool and not x.get("error") and not x["content"].startswith("ERROR:") for x in rows),
                    f"{tag}/{suite}: request errors or invalid outcomes")
             score = r["tasks"][suite]
             _check(score["n"] == len(rows) and score["score"] == round(100 * sum(x["ok"] for x in rows) / len(rows), 2),

@@ -46,7 +46,7 @@ def _save(path, r):
     path.write_text(json.dumps(r, indent=1))
 
 
-def run_tasks(m: Model, quant: str, out_dir, suites: list, limit: int | None = None) -> dict:
+def run_tasks(m: Model, quant: str, out_dir, suites: list, limit: int | None = None, on_suite=None) -> dict:
     res = {}
     with llama.server(m.path(quant), out_dir / "logs" / f"{quant}-server.log", ctx=TASK_CTX,
                       parallel=TASK_SLOTS, extra=m.server_args):
@@ -57,26 +57,53 @@ def run_tasks(m: Model, quant: str, out_dir, suites: list, limit: int | None = N
 
             def one(it):
                 req = make(it)
+                error = None
                 try:
                     resp = chat(req["messages"], req["max_tokens"], req.get("tools"), m.chat_template_kwargs)
                     ok = bool(score(it, resp))
-                except Exception as e:  # a failed request counts as a miss and is kept for inspection
-                    resp, ok = {"content": f"ERROR: {e}", "tool_calls": []}, False
+                except Exception as e:
+                    error = f"{type(e).__name__}: {e}"
+                    resp, ok = {"content": f"ERROR: {error}", "tool_calls": []}, False
                 item_id = it.get("id") or it.get("task_id") or it.get("key")
                 return {"id": str(item_id), "ok": ok, "content": resp["content"][-1500:],
                         "tool_calls": resp.get("tool_calls"), "prompt_tokens": resp.get("prompt_tokens"),
-                        "completion_tokens": resp.get("completion_tokens"), "finish": resp.get("finish_reason")}
+                        "completion_tokens": resp.get("completion_tokens"), "finish": resp.get("finish_reason"),
+                        **({"error": error} if error else {})}
 
-            rows = run_all(one, items, 2 if name == "longctx" else TASK_SLOTS)
+            # Two 16k prompts can exceed the shared 32k KV pool after tokenization.
+            workers = 1 if name == "longctx" else TASK_SLOTS
+            rows = run_all(one, items, workers)
             (out_dir / "items" / quant).mkdir(parents=True, exist_ok=True)
             with open(out_dir / "items" / quant / f"{name}.jsonl", "w", encoding="utf-8") as f:
                 for r in rows:
                     f.write(json.dumps(r, ensure_ascii=False) + "\n")
+            errors = [r for r in rows if r.get("error")]
+            if errors:
+                first = errors[0]
+                raise RuntimeError(f"{m.slug}/{quant}/{name}: {len(errors)} request/scorer errors; "
+                                   f"first {first['id']}: {first['error']}")
             n_ok = sum(r["ok"] for r in rows)
             secs = time.time() - t0
             res[name] = {"score": round(100 * n_ok / len(rows), 2), "n": len(rows), "seconds": round(secs)}
+            if name == "longctx":
+                res[name]["workers"] = workers
+            if on_suite:
+                on_suite(name, res[name])
             print(f"  {name:<10} {n_ok}/{len(rows)} = {res[name]['score']:.1f}%  ({secs:.0f}s)", flush=True)
     return res
+
+
+def _suite_complete(path, suite, limit):
+    if not path.is_file():
+        return False
+    try:
+        rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
+        expected = [str(it.get("id") or it.get("task_id") or it.get("key")) for it in load(suite)[:limit]]
+        return [r["id"] for r in rows] == expected and all(
+            type(r["ok"]) is bool and not r.get("error") and not r["content"].startswith("ERROR:")
+            for r in rows)
+    except (ValueError, KeyError, TypeError):
+        return False
 
 
 def _order(m: Model, quants):
@@ -106,11 +133,15 @@ def quality(m: Model, quants=None, suites=None, force=False, cleanup=False, limi
             r["kld_env"] = {"gpu": g["name"], "llama_cpp": build, "chunks": chunks}
             print(f"  kld {r['kld']}", flush=True)
             _save(path, r)
-        todo = [s for s in suites if force or s not in r.get("tasks", {})]
+        todo = [s for s in suites if force or s not in r.get("tasks", {})
+                or (s == "longctx" and r.get("tasks", {}).get(s, {}).get("workers") != 1)
+                or not _suite_complete(out / "items" / q / f"{s}.jsonl", s, limit)]
         if todo:
-            r.setdefault("tasks", {}).update(run_tasks(m, q, out, todo, limit))
-            r["tasks_env"] = {"gpu": g["name"], "llama_cpp": build}
-            _save(path, r)
+            def checkpoint(name, result):
+                r.setdefault("tasks", {})[name] = result
+                r["tasks_env"] = {"gpu": g["name"], "llama_cpp": build}
+                _save(path, r)
+            run_tasks(m, q, out, todo, limit, on_suite=checkpoint)
         if cleanup and q != m.reference:
             m.path(q).unlink(missing_ok=True)
     return out

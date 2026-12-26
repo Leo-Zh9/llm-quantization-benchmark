@@ -47,7 +47,7 @@ Everything runs in a Kaggle notebook on an NVIDIA T4 (16 GB, the same Turing gen
 ## Adding a model
 
 1. Add `models/<slug>.yaml`: the Hugging Face repo, the full-precision file as `reference`, and the quant files to grade.
-2. Commit and push it, then run [`kaggle/run.ipynb`](kaggle/run.ipynb) on Kaggle with `MODEL = "<slug>"` (Save Version → Save & Run All, GPU T4 ×2, internet on). A 4B model takes about three hours. For a new architecture, set `SMOKE = True` first to check speed, VRAM and the tool-call path; reset it to `False` for the full ladder.
+2. Commit and push it, then run [`kaggle/run.ipynb`](kaggle/run.ipynb) on Kaggle with `MODEL = "<slug>"` (Save Version → Save & Run All, GPU T4 ×2, internet on). A 4B model takes about three hours. For a new architecture, set `SMOKE = True` first to check speed, VRAM, tool calls and all 36 long-context cases on the reference; reset it to `False` for the full ladder.
 3. Download `results.zip` from the notebook's output and run:
 
 ```
@@ -72,3 +72,5 @@ kaggle/       notebook that runs the whole thing on a free T4
 ```
 
 Benchmarks: HumanEval (MIT), GSM8K (MIT), BIG-Bench Hard (MIT), IFEval (Apache-2.0), BFCL (Apache-2.0), wikitext-2 (CC BY-SA). Source URLs and commits are pinned in `qrc/data.py`.
+
+Long-context requests now run one at a time in the shared 32k KV pool. The original Qwen run used two concurrent requests; the frozen document text, answers and scoring are unchanged. Each new long-context task record includes its worker count.

@@ -17,7 +17,10 @@ def chat(messages: list, max_tokens: int, tools: list | None = None, template_kw
     if template_kwargs:
         body["chat_template_kwargs"] = template_kwargs
     r = requests.post(f"{URL}/v1/chat/completions", json=body, timeout=1800)
-    r.raise_for_status()
+    try:
+        r.raise_for_status()
+    except requests.HTTPError as e:
+        raise RuntimeError(f"HTTP {r.status_code}: {r.text[:1500]}") from e
     data = r.json()
     msg = data["choices"][0]["message"]
     calls = []
