@@ -44,6 +44,14 @@ Ground rules:
 
 Everything runs in a Kaggle notebook on an NVIDIA T4 (16 GB, the same Turing generation as an RTX 2060/2070/2080). VRAM numbers carry over to any CUDA card. Speed is the T4's. Consumer cards with more memory bandwidth decode faster, roughly in proportion to bandwidth.
 
+## Pending benchmarks
+
+The following GGUF ladders are configured, but have not passed the T4 smoke checks or a full benchmark:
+
+- [Llama 3.2 3B Instruct](models/llama-3.2-3b-instruct.yaml)
+- [Phi-4 Mini Instruct](models/phi-4-mini-instruct.yaml)
+- [Gemma 3 4B IT](models/gemma-3-4b-it.yaml)
+
 ## Adding a model
 
 1. Add `models/<slug>.yaml`: the Hugging Face repo, the full-precision file as `reference`, and the quant files to grade.

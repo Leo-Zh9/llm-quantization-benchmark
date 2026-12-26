@@ -1,0 +1,14 @@
+name: Gemma 3 4B IT
+slug: gemma-3-4b-it
+repo: unsloth/gemma-3-4b-it-GGUF
+revision: 5a3566e716d80f709ed7b79817eaf7733d2a1fce
+released: 2025-03-12
+params: 4B dense
+license: Gemma
+reference: BF16
+notes: "Text-only community GGUF conversion; excludes vision projector. Tool-call template and T4 offload require smoke checks before a full run."
+quants:
+  BF16: gemma-3-4b-it-BF16.gguf
+  Q8_0: gemma-3-4b-it-Q8_0.gguf
+  Q5_K_M: gemma-3-4b-it-Q5_K_M.gguf
+  Q4_K_M: gemma-3-4b-it-Q4_K_M.gguf
