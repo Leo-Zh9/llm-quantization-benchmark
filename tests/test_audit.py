@@ -133,3 +133,20 @@ def test_audit_rejects_mixed_scorer_fingerprints(qwen):
     p.write_text(json.dumps(r))
     with pytest.raises(ValueError, match="inconsistent scoring_sha256"):
         audit.validate(m, root)
+
+
+def test_phi_tool_template_is_pinned():
+    import hashlib
+
+    m = load_model("phi-4-mini-instruct")
+    assert m.server_args[0] == "--chat-template"
+    assert hashlib.sha256(m.server_args[1].encode()).hexdigest() == (
+        "0867eaeee21ab85916f598ffb76832e77affecc76b69ed08d7dea06d6dc7f66c"
+    )
+
+
+def test_audit_rejects_unrecorded_template():
+    m = load_model("llama-3.2-3b-instruct")
+    m.server_args = load_model("phi-4-mini-instruct").server_args
+    with pytest.raises(ValueError, match="recorded chat template"):
+        audit.validate(m)

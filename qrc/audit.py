@@ -54,6 +54,9 @@ def validate(m: Model, root: Path = RESULTS, full_offload: bool = False):
         expected_hashes = {s: hashlib.sha256((DATA / f"{s}.jsonl").read_bytes()).hexdigest() for s in SUITES}
         expected_hashes["wikitext"] = WIKITEXT_SHA256
         _check(fingerprints == expected_hashes, "input hashes differ from the frozen datasets")
+    if "--chat-template" in m.server_args:
+        _check((ref.get("task_settings") or {}).get("server_args") == m.server_args,
+               "recorded chat template differs from the pinned model config")
     total = 0
     for q, filename in m.quants.items():
         tag = f"{m.slug}/{q}"

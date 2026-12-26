@@ -6,9 +6,48 @@ released: 2025-02-26
 params: 3.8B dense
 license: MIT
 reference: BF16
-notes: "Community GGUF conversion; run the smoke checks before the full ladder."
+notes: "Community GGUF conversion. The bundled template drops tools supplied through the chat API. The override below uses Phi’s native tool markers; all non-tool benchmark prompts retain the original format. See [compatibility notes](../models/phi-4-mini-tool-template.md)."
 quants:
   BF16: Phi-4-mini-instruct.BF16.gguf
   Q8_0: Phi-4-mini-instruct.Q8_0.gguf
   Q5_K_M: Phi-4-mini-instruct-Q5_K_M.gguf
   Q4_K_M: Phi-4-mini-instruct-Q4_K_M.gguf
+server_args:
+  - --chat-template
+  - |
+      {%- if tools is defined and tools %}
+          {{- '<|system|>' }}
+          {%- if messages and messages[0].role == 'system' %}
+              {{- messages[0].content }}
+          {%- else %}
+              {{- 'You are a helpful assistant.' }}
+          {%- endif %}
+          {{- '<|tool|>[' }}
+          {%- for tool in tools %}
+              {{- tool.function | tojson }}
+              {%- if not loop.last %}{{- ',' }}{% endif %}
+          {%- endfor %}
+          {{- ']<|/tool|><|end|>' }}
+      {%- endif %}
+      {%- for message in messages %}
+          {%- if not (tools is defined and tools and loop.first and message.role == 'system') %}
+              {{- '<|' + message.role + '|>' }}
+              {%- if message.content is string %}{{- message.content }}{% endif %}
+              {%- if message.tool_calls is defined and message.tool_calls %}
+                  {{- '<|tool_call|>[' }}
+                  {%- for call in message.tool_calls %}
+                      {{- '{"name":' + (call.function.name | tojson) + ',"arguments":' }}
+                      {%- if call.function.arguments is string %}
+                          {{- call.function.arguments }}
+                      {%- else %}
+                          {{- call.function.arguments | tojson }}
+                      {%- endif %}
+                      {{- '}' }}
+                      {%- if not loop.last %}{{- ',' }}{% endif %}
+                  {%- endfor %}
+                  {{- ']<|/tool_call|>' }}
+              {%- endif %}
+              {{- '<|end|>' }}
+          {%- endif %}
+      {%- endfor %}
+      {%- if add_generation_prompt %}{{- '<|assistant|>' }}{% endif -%}
