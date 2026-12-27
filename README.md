@@ -2,7 +2,7 @@
 
 Every new open-weight model ships with a dozen GGUF quants, and the advice on which one to download is mostly anecdotes and perplexity numbers. Perplexity and KL divergence don't always track what I care about: whether the model still writes working code, gets the math right, calls tools correctly and follows instructions.
 
-So for each notable release I run every common quant through the same harness, on the same llama.cpp build, against the full-precision model, and add a row here.
+The research question is whether cheap measures of quantization damage can predict the loss of specific capabilities across model families and sizes. Each ladder uses the same tasks and llama.cpp build, compared with its own 16-bit reference.
 
 ## Which quant should I download?
 
@@ -50,7 +50,7 @@ Everything runs in a Kaggle notebook on an NVIDIA T4 (16 GB, the same Turing gen
 
 ## Further experiments
 
-The [V1 cross-model comparison](reports/comparing-models.md) covers 24 configurations and 12,384 pinned serial task outcomes. Matched-size Qwen 2B and Gemma E4B experiments are in progress; results will be added after audit.
+The [V1 cross-model comparison](reports/comparing-models.md) covers 24 configurations and 12,384 pinned serial task outcomes. Matched-size Qwen 2B and Gemma E4B experiments are in progress; results will be added after audit. The [first predictive experiment](reports/divergence-prediction-exploration.md) tests normalized logit divergence against a format-only baseline on the four development checkpoints. Neither normalized divergence metric improves aggregate prediction there.
 
 Models excluded from the current comparison:
 
