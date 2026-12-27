@@ -1,0 +1,14 @@
+name: LFM2.5 1.2B Instruct
+slug: lfm2.5-1.2b-instruct
+repo: LiquidAI/LFM2.5-1.2B-Instruct-GGUF
+revision: 8ed288026e23958ad9dfa92d53ed773a8eee7125
+released: 2026-01-06
+params: 1.2B hybrid dense
+license: LFM 1.0
+reference: BF16
+notes: "Publisher GGUF files; excludes the separately trained QAD checkpoint. Check native tool calls and full offload before a full run."
+quants:
+  BF16: LFM2.5-1.2B-Instruct-BF16.gguf
+  Q8_0: LFM2.5-1.2B-Instruct-Q8_0.gguf
+  Q5_K_M: LFM2.5-1.2B-Instruct-Q5_K_M.gguf
+  Q4_K_M: LFM2.5-1.2B-Instruct-Q4_K_M.gguf
