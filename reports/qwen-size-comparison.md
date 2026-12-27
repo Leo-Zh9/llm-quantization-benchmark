@@ -62,3 +62,5 @@ Rerun the [initial exploratory procedure](divergence-prediction-exploration.md) 
 MAE in percentage points across 15 non-reference configurations (three shared formats per checkpoint), equally weighted by configuration. Still exploratory development evidence, with only four independent families. Further checkpoints and preregistered holdouts are needed.
 
 Full reports: [2B](qwen3.5-2b.md) and [4B serial](qwen3.5-4b-serial.md).
+
+[Inspect the four GGUF tensor layouts](qwen-tensor-layouts.md) for the measured bit-allocation differences behind these two format names.
