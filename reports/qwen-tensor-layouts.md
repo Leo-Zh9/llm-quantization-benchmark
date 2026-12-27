@@ -19,7 +19,7 @@ Both 2B files contain 320 tensors (1,881,825,088 elements), both 4B files 426 (4
 
 Despite the higher effective bit rate, 2B Q4_K_M scores 4.45 macro points below 2B IQ4_XS. The 4B checkpoint shows the opposite ordering. Average bits alone do not explain the observed results. This is evidence of a checkpoint/format interaction, not a causal identification of which tensors account for it.
 
-A controlled later study can vary tensor assignments on one fixed reference checkpoint and calibration corpus. That changes the experiment from comparing actual distributed artifacts to isolating the recipe; keep the two comparisons separate.
+The [controlled recipe plan](controlled-recipe-plan.md) tests calibration on fixed tensor layouts from one reference. It keeps those experiments separate from comparisons of distributed artifacts.
 
 ## Reproduce
 
