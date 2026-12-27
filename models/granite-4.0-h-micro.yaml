@@ -1,0 +1,14 @@
+name: Granite 4.0 H Micro
+slug: granite-4.0-h-micro
+repo: unsloth/granite-4.0-h-micro-GGUF
+revision: 0577b1ba05f77dc2b7f554cf427a69dd0c8f18af
+released: 2025-10-02
+params: 3B hybrid dense
+license: Apache-2.0
+reference: BF16
+notes: "Hybrid state-space and attention checkpoint; native tool support and full offload require preflight. Community GGUF conversion."
+quants:
+  BF16: granite-4.0-h-micro-BF16.gguf
+  Q8_0: granite-4.0-h-micro-Q8_0.gguf
+  Q5_K_M: granite-4.0-h-micro-Q5_K_M.gguf
+  Q4_K_M: granite-4.0-h-micro-Q4_K_M.gguf
