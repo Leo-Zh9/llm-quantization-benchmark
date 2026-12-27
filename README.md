@@ -12,6 +12,7 @@ Recommended quant per VRAM budget: the smallest file within 1 point of the best 
 | Model | Released | Params | 6 GB | 8 GB | 12 GB | 16 GB | 24 GB | Quality drops at | Protocol |
 |---|---|---|---|---|---|---|---|---|---|
 | [Gemma 4 E2B IT](reports/gemma-4-e2b-it.md) | 2026-04-02 | 2.3B effective / 5.1B total | Q5_K_M | Q5_K_M | Q5_K_M | Q5_K_M | Q5_K_M | none tested | serial; input/scorer hashes recorded |
+| [Qwen3.5-4B (serial)](reports/qwen3.5-4b-serial.md) | 2026-03-02 | 4B dense | Q4_K_M | Q4_K_M | Q4_K_M | Q4_K_M | Q4_K_M | UD-IQ3_XXS | serial; input/scorer hashes recorded |
 | [Qwen3.5-4B](reports/qwen3.5-4b.md) | 2026-03-02 | 4B dense | Q4_K_M | Q4_K_M | Q4_K_M | Q4_K_M | Q4_K_M | UD-IQ3_XXS | legacy / concurrent; input/scorer hashes unrecorded |
 | [Ministral 3 3B Instruct](reports/ministral-3-3b-instruct-2512.md) | 2025-12-02 | 3.4B dense | Q5_K_M | Q5_K_M | Q5_K_M | Q5_K_M | Q5_K_M | none tested | serial; input/scorer hashes recorded |
 | [Llama 3.2 3B Instruct](reports/llama-3.2-3b-instruct.md) | 2024-09-25 | 3B dense | Q8_0 | BF16 | BF16 | BF16 | BF16 | Q4_K_M | serial; input/scorer hashes recorded |
@@ -47,9 +48,9 @@ Ground rules:
 
 Everything runs in a Kaggle notebook on an NVIDIA T4 (16 GB, the same Turing generation as an RTX 2060/2070/2080). VRAM and speed are measured on the T4; CUDA allocator differences, device architecture and offload settings can change both. The memory figure excludes system RAM, and full layer offload can still leave tensors on the host. The budget recommendations use the quality-run GPU measurements, not the best result from a different card. Gemma 4 E2B uses host-side per-layer embedding lookups; its measured CUDA buffers do not describe its full system memory requirement. [Gemma measurement notes](models/gemma-tool-compatibility.md#memory).
 
-## Pending benchmarks
+## Further experiments
 
-- [Qwen3.5-4B (serial)](models/qwen3.5-4b-serial.yaml): separate pinned rerun of all twelve variants; the historical ladder remains above.
+The [V1 cross-model comparison](reports/comparing-models.md) covers 24 configurations and 12,384 pinned serial task outcomes. Matched-size Qwen 2B and Gemma E4B experiments are in progress; results will be added after audit.
 
 Models excluded from the current comparison:
 
@@ -95,4 +96,4 @@ Long-context tiers are approximate token lengths, built from identical text at f
 
 Historical Qwen results used two concurrent requests and did not record input hashes or a pinned model revision or scorer hashes. They remain auditable within that ladder, but are not a strict cross-model execution cohort with the serial runs. A completed serial run without input/scorer hashes (such as a run started before hash recording) remains a valid within-model report and is labeled accordingly.
 
-Strict cross-model claims require matching frozen input hashes, the same suite/scoring revision, generation budgets, llama.cpp build, GPU type and task concurrency. Quant files should be pinned to their actual uploader revisions; different quantization recipes may share the same format name. Rerun Qwen in a separate serial, pinned model configuration and preserve the original archive rather than relabeling or replacing the historical measurements. New results must be audited before publication; run partial tests with `--no-report`.
+Strict cross-model claims require matching frozen input hashes, the same suite/scoring revision, generation budgets, llama.cpp build, GPU type and task concurrency. Quant files should be pinned to their actual uploader revisions; different quantization recipes may share the same format name. The separate [pinned serial Qwen rerun](reports/qwen3.5-4b-serial.md) preserves the historical measurements. See [cross-model comparisons](reports/comparing-models.md) for practical choices and paired uncertainty. New results must be audited before publication; run partial tests with `--no-report`.

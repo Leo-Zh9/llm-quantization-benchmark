@@ -1,0 +1,85 @@
+{
+ "model": "Qwen3.5-4B (serial)",
+ "quant": "UD-Q4_K_XL",
+ "file": "Qwen3.5-4B-UD-Q4_K_XL.gguf",
+ "reference": false,
+ "revision": "e87f176479d0855a907a41277aca2f8ee7a09523",
+ "input_sha256": {
+  "coding": "0aae3e9dba12ec7582ce24424814a8c7e65c15c32c231eee00de71b986e682ea",
+  "math": "e5283c7294c38a3526fa9e2e9f1681459b3b05fa5fcf8f9e0db9dd1128f73c4b",
+  "reasoning": "d7005f60da4cd8e463f692082e903f550ad271e57cd095b3f95d3a115fb5a604",
+  "longctx": "03f5a05308048d76441b5f664911f85b93fd84f682504f536c6056d832908add",
+  "tools": "c1698e5a17af55ba995161fdf141e67cda780f40445a2c3f547ca03d43323336",
+  "instruct": "358c060d303a7ab9b14d01a78ed106f8a110c3ce4dfa47f4c55d057e52fe1c28",
+  "wikitext": "173c87a53759e0201f33e0ccf978e510c2042d7f2cb78229d9a50d79b9e7dd08"
+ },
+ "scoring_sha256": {
+  "suites.py": "6559bdf7283e680e16654b6a4932e90a8f1965ed32c23e30e5867629868ac57d",
+  "ifeval.py": "1e349cc168526049bf3e4c87b51a53bcb72ad1695b371dab895da8cd9b30f9e9",
+  "client.py": "054b273c4ef6df3874303647d7c299f96dd54152499f6a12183af455223c0041"
+ },
+ "task_settings": {
+  "context": 32768,
+  "slots": 4,
+  "longctx_workers": 1,
+  "server_args": [
+   "--reasoning",
+   "off"
+  ],
+  "chat_template_kwargs": {
+   "enable_thinking": false
+  }
+ },
+ "size_gb": 2.91,
+ "kld": {
+  "ppl": 8.742704,
+  "ppl_ratio": 1.017084,
+  "kld_mean": 0.016921,
+  "kld_p99": 0.123166,
+  "kld_max": 4.016129,
+  "same_top_p": 93.392
+ },
+ "kld_env": {
+  "gpu": "Tesla T4",
+  "llama_cpp": "b13350 (557d16642)",
+  "chunks": 40
+ },
+ "updated": "2026-12-27",
+ "tasks": {
+  "coding": {
+   "score": 85.0,
+   "n": 80,
+   "seconds": 179
+  },
+  "math": {
+   "score": 89.17,
+   "n": 120,
+   "seconds": 194
+  },
+  "reasoning": {
+   "score": 94.17,
+   "n": 120,
+   "seconds": 348
+  },
+  "longctx": {
+   "score": 100.0,
+   "n": 36,
+   "seconds": 233,
+   "workers": 1
+  },
+  "tools": {
+   "score": 97.5,
+   "n": 80,
+   "seconds": 76
+  },
+  "instruct": {
+   "score": 82.5,
+   "n": 80,
+   "seconds": 209
+  }
+ },
+ "tasks_env": {
+  "gpu": "Tesla T4",
+  "llama_cpp": "b13350 (557d16642)"
+ }
+}
