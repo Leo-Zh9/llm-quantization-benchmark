@@ -1,0 +1,25 @@
+name: Qwen3.5-0.8B
+slug: qwen3.5-0.8b
+repo: unsloth/Qwen3.5-0.8B-GGUF
+revision: 6ab461498e2023f6e3c1baea90a8f0fe38ab64d0
+released: 2026-03-02
+params: 0.8B dense
+license: Apache-2.0
+reference: BF16
+notes: "Same-family size comparison with the pinned Qwen3.5-2B and 4B ladders; same uploader and twelve named quantization formats. Text-only, non-thinking; artifact recipes may still differ by checkpoint."
+# non-thinking mode: answers stay short enough to grade a full ladder in one sitting
+server_args: [--reasoning, "off"]
+chat_template_kwargs: {enable_thinking: false}
+quants:
+  BF16: Qwen3.5-0.8B-BF16.gguf
+  Q8_0: Qwen3.5-0.8B-Q8_0.gguf
+  Q6_K: Qwen3.5-0.8B-Q6_K.gguf
+  Q5_K_M: Qwen3.5-0.8B-Q5_K_M.gguf
+  UD-Q4_K_XL: Qwen3.5-0.8B-UD-Q4_K_XL.gguf
+  Q4_K_M: Qwen3.5-0.8B-Q4_K_M.gguf
+  IQ4_XS: Qwen3.5-0.8B-IQ4_XS.gguf
+  Q3_K_M: Qwen3.5-0.8B-Q3_K_M.gguf
+  UD-IQ3_XXS: Qwen3.5-0.8B-UD-IQ3_XXS.gguf
+  UD-Q2_K_XL: Qwen3.5-0.8B-UD-Q2_K_XL.gguf
+  UD-IQ2_M: Qwen3.5-0.8B-UD-IQ2_M.gguf
+  UD-IQ2_XXS: Qwen3.5-0.8B-UD-IQ2_XXS.gguf
