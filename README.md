@@ -12,6 +12,7 @@ Recommended quant per VRAM budget: the smallest file within 1 point of the best 
 | Model | Released | Params | 6 GB | 8 GB | 12 GB | 16 GB | 24 GB | Quality drops at | Protocol |
 |---|---|---|---|---|---|---|---|---|---|
 | [Gemma 4 E2B IT](reports/gemma-4-e2b-it.md) | 2026-04-02 | 2.3B effective / 5.1B total | Q5_K_M | Q5_K_M | Q5_K_M | Q5_K_M | Q5_K_M | none tested | serial; input/scorer hashes recorded |
+| [Gemma 4 E4B IT](reports/gemma-4-e4b-it.md) | 2026-04-02 | 4.5B effective / 8B total | Q4_K_M | Q4_K_M | Q4_K_M | Q4_K_M | Q4_K_M | none tested | serial; input/scorer hashes recorded |
 | [Qwen3.5-2B](reports/qwen3.5-2b.md) | 2026-03-02 | 2B dense | Q8_0 | Q8_0 | Q8_0 | Q8_0 | Q8_0 | UD-Q4_K_XL | serial; input/scorer hashes recorded |
 | [Qwen3.5-4B (serial)](reports/qwen3.5-4b-serial.md) | 2026-03-02 | 4B dense | Q4_K_M | Q4_K_M | Q4_K_M | Q4_K_M | Q4_K_M | UD-IQ3_XXS | serial; input/scorer hashes recorded |
 | [Qwen3.5-4B](reports/qwen3.5-4b.md) | 2026-03-02 | 4B dense | Q4_K_M | Q4_K_M | Q4_K_M | Q4_K_M | Q4_K_M | UD-IQ3_XXS | legacy / concurrent; input/scorer hashes unrecorded |
@@ -52,7 +53,7 @@ Everything runs in a Kaggle notebook on an NVIDIA T4 (16 GB, the same Turing gen
 
 ## Further experiments
 
-The [V1 cross-model comparison](reports/comparing-models.md) covers 24 configurations and 12,384 pinned serial task outcomes. The [Qwen 2B vs 4B comparison](reports/qwen-size-comparison.md) adds 6,192 audited outcomes: Q4_K_M has a larger effect on this 2B checkpoint than the 4B. Gemma E4B and Qwen 0.8B experiments are next. The [first predictive experiment](reports/divergence-prediction-exploration.md) tests normalized logit divergence against a format-only baseline on the four development checkpoints. Neither normalized divergence metric improves aggregate prediction there. An [item-level loss experiment](reports/item-loss-prediction.md) tests reference consensus as a difficulty signal across five development checkpoints.
+The [V1 cross-model comparison](reports/comparing-models.md) covers 24 configurations and 12,384 pinned serial task outcomes. The [Qwen 2B vs 4B comparison](reports/qwen-size-comparison.md) adds 6,192 audited outcomes: Q4_K_M has a larger effect on this 2B checkpoint than the 4B. The [Gemma E2B vs E4B comparison](reports/gemma-size-comparison.md) adds 2,064 outcomes; both checkpoints retain most Q4_K_M accuracy. Qwen 0.8B is running. The [first predictive experiment](reports/divergence-prediction-exploration.md) tests normalized logit divergence against a format-only baseline on the four development checkpoints. Neither normalized divergence metric improves aggregate prediction there. An [item-level loss experiment](reports/item-loss-prediction.md) tests reference consensus as a difficulty signal across five development checkpoints.
 
 Models excluded from the current comparison:
 
