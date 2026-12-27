@@ -43,6 +43,7 @@ Ground rules:
 - The reference is the uploader's BF16 GGUF converted to F16 for T4 compatibility. It is a 16-bit reference, not FP32 or an independently verified lossless conversion; the source label remains BF16. Quantization comparisons are against that converted reference.
 - Quants come from one uploader per model (named on the model page), as people actually download them. I don't requantize.
 - The six subsets and their item IDs are frozen in `data/` with a fixed seed. New runs record SHA-256 for each subset, the pinned Wikitext corpus and request/scoring source files; task server settings are also saved. The audit rejects differing fingerprints or settings within a ladder.
+- [Scoring sensitivity](reports/scoring-sensitivity.md) checks the effect of exact retrieval and alternative math/tool parsing. Earlier archives retain only response suffixes; later runs preserve complete normalized responses.
 - Small differences are descriptive, not a statistical significance test. The one-point tie rule is a practical heuristic, not a confidence interval.
 
 ## Hardware

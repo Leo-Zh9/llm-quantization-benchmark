@@ -68,7 +68,8 @@ def run_tasks(m: Model, quant: str, out_dir, suites: list, limit: int | None = N
                     error = f"{type(e).__name__}: {e}"
                     resp, ok = {"content": f"ERROR: {error}", "tool_calls": []}, False
                 item_id = it.get("id") or it.get("task_id") or it.get("key")
-                return {"id": str(item_id), "ok": ok, "content": resp["content"][-1500:],
+                return {"id": str(item_id), "ok": ok, "content": resp["content"],
+                        "content_chars": len(resp["content"]),
                         "tool_calls": resp.get("tool_calls"), "prompt_tokens": resp.get("prompt_tokens"),
                         "completion_tokens": resp.get("completion_tokens"), "finish": resp.get("finish_reason"),
                         **({"error": error} if error else {})}

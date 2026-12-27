@@ -57,3 +57,21 @@ def test_longctx_serializes_without_changing_requests(tmp_path, monkeypatch):
     monkeypatch.setattr(run, "chat", chat)
     out = run.run_tasks(m, "BF16", tmp_path, ["longctx"])
     assert out["longctx"]["workers"] == 1
+
+
+def test_task_archive_keeps_complete_scored_content(tmp_path, monkeypatch):
+    m = SimpleNamespace(slug="test", path=lambda q: tmp_path / q,
+                        server_args=[], chat_template_kwargs={})
+    monkeypatch.setattr(run.llama, "server", lambda *a, **kw: nullcontext())
+    monkeypatch.setattr(run, "load", lambda suite: [{"id": "one"}])
+    content = "Answer: 42\n" + "x" * 2000
+    monkeypatch.setattr(run, "SUITES", {
+        "math": (lambda i: {"messages": [], "max_tokens": 768},
+                 lambda i, r: r["content"] == content)
+    })
+    monkeypatch.setattr(run, "chat", lambda *args: {"content": content})
+    result = run.run_tasks(m, "BF16", tmp_path, ["math"])
+    row = json.loads((tmp_path / "items/BF16/math.jsonl").read_text())
+    assert row["content"] == content
+    assert row["content_chars"] == len(content)
+    assert row["ok"] and result["math"]["score"] == 100
