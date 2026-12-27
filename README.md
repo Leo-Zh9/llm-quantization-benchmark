@@ -49,7 +49,7 @@ Everything runs in a Kaggle notebook on an NVIDIA T4 (16 GB, the same Turing gen
 ## Pending benchmarks
 
 - [Gemma 4 E2B IT](models/gemma-4-e2b-it.yaml): awaiting native-tool and T4 offload preflight.
-- Qwen3.5-4B: a separate pinned serial rerun is pending; the historical ladder remains above.
+- [Qwen3.5-4B (serial)](models/qwen3.5-4b-serial.yaml): separate pinned rerun of all twelve variants; the historical ladder remains above.
 
 Models excluded from the current comparison:
 
