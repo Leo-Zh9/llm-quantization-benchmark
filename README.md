@@ -52,7 +52,7 @@ Everything runs in a Kaggle notebook on an NVIDIA T4 (16 GB, the same Turing gen
 
 ## Further experiments
 
-The [V1 cross-model comparison](reports/comparing-models.md) covers 24 configurations and 12,384 pinned serial task outcomes. The [Qwen 2B vs 4B comparison](reports/qwen-size-comparison.md) adds 6,192 audited outcomes: Q4_K_M has a larger effect on this 2B checkpoint than the 4B. Gemma E4B and Qwen 0.8B experiments are next. The [first predictive experiment](reports/divergence-prediction-exploration.md) tests normalized logit divergence against a format-only baseline on the four development checkpoints. Neither normalized divergence metric improves aggregate prediction there.
+The [V1 cross-model comparison](reports/comparing-models.md) covers 24 configurations and 12,384 pinned serial task outcomes. The [Qwen 2B vs 4B comparison](reports/qwen-size-comparison.md) adds 6,192 audited outcomes: Q4_K_M has a larger effect on this 2B checkpoint than the 4B. Gemma E4B and Qwen 0.8B experiments are next. The [first predictive experiment](reports/divergence-prediction-exploration.md) tests normalized logit divergence against a format-only baseline on the four development checkpoints. Neither normalized divergence metric improves aggregate prediction there. An [item-level loss experiment](reports/item-loss-prediction.md) tests reference consensus as a difficulty signal across five development checkpoints.
 
 Models excluded from the current comparison:
 
