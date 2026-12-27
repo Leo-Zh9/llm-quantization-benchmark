@@ -1,0 +1,15 @@
+name: Gemma 4 E4B IT
+slug: gemma-4-e4b-it
+repo: unsloth/gemma-4-E4B-it-GGUF
+revision: bfc15c382204943c3a8fff0c750b94ae2364d7a3
+released: 2026-04-02
+params: 4.5B effective / 8B total
+license: Apache-2.0
+reference: BF16
+chat_template_kwargs: {enable_thinking: false}
+notes: "Matched size comparison with Gemma 4 E2B IT. Text-only community GGUF conversion; excludes vision and audio projectors, MTP and QAT. Per-layer embedding lookups use host memory; T4 full-offload fit and native tools require preflight."
+quants:
+  BF16: gemma-4-E4B-it-BF16.gguf
+  Q8_0: gemma-4-E4B-it-Q8_0.gguf
+  Q5_K_M: gemma-4-E4B-it-Q5_K_M.gguf
+  Q4_K_M: gemma-4-E4B-it-Q4_K_M.gguf
