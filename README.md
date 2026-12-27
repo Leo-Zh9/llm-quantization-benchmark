@@ -32,7 +32,7 @@ For every quant:
 | Tools | 80 BFCL v4 cases (simple + multiple-function), function name and arguments must match |
 | Instr. | 80 IFEval prompts, prompt-level strict |
 
-Quality is reported as the % of the full-precision score each quant keeps. I also report **flips**, the share of items whose pass/fail changed vs full precision. Two quants can have the same average while one quietly breaks a different 8% of answers, and flips catch that.
+Quality is reported as the % of the full-precision score each quant keeps. I also report **flips**, the share of items whose pass/fail changed vs full precision. Two quants can have the same average while one quietly breaks a different 8% of answers, and flips catch that. Each model report also shows how many previously correct answers were lost and how many previously incorrect answers were recovered, both overall and by suite. A near-flat score can hide both kinds of changes.
 
 Ground rules:
 
@@ -44,7 +44,7 @@ Ground rules:
 
 ## Hardware
 
-Everything runs in a Kaggle notebook on an NVIDIA T4 (16 GB, the same Turing generation as an RTX 2060/2070/2080). VRAM and speed are measured on the T4; CUDA allocator differences, device architecture and offload settings can change both. The budget recommendations use the quality-run GPU measurements, not the best result from a different card.
+Everything runs in a Kaggle notebook on an NVIDIA T4 (16 GB, the same Turing generation as an RTX 2060/2070/2080). VRAM and speed are measured on the T4; CUDA allocator differences, device architecture and offload settings can change both. The memory figure excludes system RAM, and full layer offload can still leave tensors on the host. The budget recommendations use the quality-run GPU measurements, not the best result from a different card.
 
 ## Pending benchmarks
 

@@ -63,7 +63,17 @@ def table_rows(m: Model, data: dict) -> list[dict]:
         row["worst"] = min(rets, key=lambda s: row[f"{s}_ret"]) if rets else None
         items = _items(m, quant)
         shared = [k for k in items if k in ref_items]
-        row["flips"] = 100 * sum(items[k] != ref_items[k] for k in shared) / len(shared) if shared else None
+        row["lost"] = sum(ref_items[k] and not items[k] for k in shared) if shared else None
+        row["gained"] = sum(not ref_items[k] and items[k] for k in shared) if shared else None
+        row["flips"] = 100 * (row["lost"] + row["gained"]) / len(shared) if shared else None
+        row["paired_by_suite"] = {}
+        for suite in LABELS:
+            keys = [k for k in shared if k[0] == suite]
+            if keys:
+                row["paired_by_suite"][suite] = (
+                    sum(ref_items[k] and not items[k] for k in keys),
+                    sum(not ref_items[k] and items[k] for k in keys),
+                )
         for gpu_slug, sp in data["speed"].items():
             s = sp.get(quant, {})
             v = s.get("vram", {})
@@ -110,7 +120,7 @@ def verdict(rows: list) -> str:
     for b in (6, 8, 12):
         p = pick(rows, b)
         if p:
-            parts.append(f"on {b} GB use {p['quant']}")
+            parts.append(f"on {b} GB at 8k context use {p['quant']}")
     r, worst = falloff(rows)
     if r:
         parts.append(f"quality drops at {r['quant']} ({LABELS[worst].lower()} hit hardest)")
@@ -149,7 +159,7 @@ def model_page(m: Model, rows: list, data: dict) -> str:
     head = ["Quant", "GB", "VRAM 8k", "VRAM 32k"]
     for g in gpus.values():
         head += [f"tok/s {g}", f"prefill {g}"]
-    head += ["KLD", "Top-1 same"] + [LABELS[s] for s in LABELS] + ["Overall retained", "Worst", "Flips", "Macro accuracy", "Delta pp"]
+    head += ["KLD", "Top-1 same"] + [LABELS[s] for s in LABELS] + ["Overall retained", "Worst", "Flips", "Lost / gained", "Macro accuracy", "Delta pp"]
     lines += ["| " + " | ".join(head) + " |", "|" + "---|" * len(head)]
     for r in rows:
         sp = r.get("speed", {})
@@ -162,25 +172,35 @@ def model_page(m: Model, rows: list, data: dict) -> str:
             partial = s.get("ngl") not in (None, 99)
             cells += [_f(s.get("tg")) + ("*" if partial else ""), _f(s.get("pp"))]
         if r["reference"]:
-            cells += ["0", "100%"] + [_f(r.get(s), "{:.0f}") for s in LABELS] + ["ref", "—", "—"]
+            cells += ["0", "100%"] + [_f(r.get(s), "{:.0f}") for s in LABELS] + ["ref", "—", "—", "—"]
         else:
             cells += [_f(r["kld"], "{:.3f}"), _f(r["top1"], "{:.1f}%")]
             cells += [_f(r.get(f"{s}_ret"), "{:.0f}%") for s in LABELS]
             worst = f"{LABELS[r['worst']]} {r[r['worst'] + '_ret']:.0f}%" if r["worst"] else "—"
-            cells += [_f(r["overall"], "{:.1f}%"), worst, _f(r["flips"], "{:.1f}%")]
+            cells += [_f(r["overall"], "{:.1f}%"), worst, _f(r["flips"], "{:.1f}%"),
+                      f"{r['lost']} / {r['gained']}" if r["lost"] is not None else "—"]
         cells += [_f(r["macro_accuracy_pct"], "{:.2f}%"), _f(r["macro_delta_pp"], "{:+.2f}")]
+        lines.append("| " + " | ".join(cells) + " |")
+    lines += ["", "### Changed answers by suite (lost / gained)", "",
+              "| Quant | " + " | ".join(LABELS.values()) + " |", "|" + "---|" * (1 + len(LABELS))]
+    for r in rows:
+        if r["reference"]:
+            continue
+        pairs = r["paired_by_suite"]
+        cells = [r["quant"]] + [f"{pairs[s][0]} / {pairs[s][1]}" if s in pairs else "—" for s in LABELS]
         lines.append("| " + " | ".join(cells) + " |")
     n = {s: ref["tasks"][s]["n"] for s in LABELS if s in ref["tasks"]}
     lines += ["",
               f"The {m.reference} row shows raw scores (% correct). Every other row is the % of the {m.reference} "
               "score it keeps. Overall equally weights all six suites and is undefined if any reference score is zero; Worst is the measurable suite that lost the most. "
-              f"Macro accuracy is the equal-weight mean of absolute suite accuracies; Delta pp is its percentage-point difference from {m.reference}. Flips is the share of items whose pass/fail differs from {m.reference}, which shows damage "
-              "that averages hide. With "
-              f"{min(n.values())}–{max(n.values())} items per suite, gaps under ~5 points on one suite are noise.",
+              f"Macro accuracy is the equal-weight mean of absolute suite accuracies; Delta pp is its percentage-point difference from {m.reference}. Flips is the share of items whose pass/fail differs from {m.reference}, which shows changes "
+              "that averages hide. Lost / gained counts reference passes that became misses and reference misses that became passes; "
+              "the table above breaks those counts down by suite. Both directions can change while net accuracy stays flat. With "
+              f"{min(n.values())}–{max(n.values())} items per suite, small differences are descriptive, not a test of statistical significance.",
               "",
               f"Quality measured on {env.get('gpu', '?')} with llama.cpp {env.get('llama_cpp', '?')}; KLD over "
               f"{ref.get('kld_env', {}).get('chunks', '?')}×512 tokens of wikitext-2 against {m.reference}. "
-              "VRAM is llama.cpp's own CUDA buffer total (weights + KV + compute) on the quality-run GPU, with every layer on the GPU. "
+              "VRAM is llama.cpp's reported CUDA buffer total (weights + KV + compute) on the quality-run GPU, not system RAM. Full layer offload does not guarantee every tensor is GPU-resident. "
               "\\* = didn't fit on that card, so some layers ran on the CPU.", ""]
     return "\n".join(lines)
 
@@ -215,7 +235,8 @@ def build():
                              "model_revision": m.revision or "unrecorded",
                              "input_sha256": json.dumps(ref.get("input_sha256"), sort_keys=True),
                              "scoring_sha256": json.dumps(ref.get("scoring_sha256"), sort_keys=True),
-                             "task_settings": json.dumps(ref.get("task_settings"), sort_keys=True)})
+                             "task_settings": json.dumps(ref.get("task_settings"), sort_keys=True),
+                             "reference_passes_lost": row["lost"], "reference_misses_recovered": row["gained"]})
     head = ["| Model | Released | Params | " + " | ".join(f"{b} GB" for b in BUDGETS_GB) + " | Quality drops at | Protocol |",
             "|" + "---|" * (5 + len(BUDGETS_GB))]
     block = "\n".join([START, *(head + summary if summary else ["_First model in progress._"]), END])
