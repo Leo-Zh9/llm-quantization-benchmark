@@ -49,3 +49,5 @@ python -m qrc.item_risk results gemma-4-e2b-it:gemma llama-3.2-3b-instruct:llama
 ```
 
 These are development data. Freeze the feature and comparison before testing new independent families. No additional inference or changes to the scorer were needed.
+
+See also the [paired item-bootstrap uncertainty check](item-risk-uncertainty.md) on the six-checkpoint development set, conditional on the existing predictions.
