@@ -1,0 +1,42 @@
+{
+ "model": "Gemma 4 E2B IT",
+ "quant": "Q8_0",
+ "gpu": {
+  "name": "Tesla T4",
+  "vram_mib": 15360,
+  "driver": "580.178.04",
+  "slug": "tesla-t4"
+ },
+ "llama_cpp": "b13350 (557d16642)",
+ "revision": "0314792d7f1f7e229411f620751375812bb9faf2",
+ "vram": {
+  "8192": {
+   "fits": true,
+   "buffers_mib": {
+    "model": 2419.4,
+    "KV": 60.0,
+    "compute": 80.04
+   },
+   "total_mib": 2559.4,
+   "layers_on_gpu": "36/36"
+  },
+  "32768": {
+   "fits": true,
+   "buffers_mib": {
+    "model": 2419.4,
+    "KV": 204.0,
+    "compute": 104.09
+   },
+   "total_mib": 2727.5,
+   "layers_on_gpu": "36/36"
+  }
+ },
+ "updated": "2026-12-27",
+ "bench": {
+  "ngl": 99,
+  "pp512": 5294.9,
+  "pp512_sd": 334.2,
+  "tg128": 69.5,
+  "tg128_sd": 0.3
+ }
+}

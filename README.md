@@ -11,6 +11,7 @@ Recommended quant per VRAM budget: the smallest file within 1 point of the best 
 <!-- report:start -->
 | Model | Released | Params | 6 GB | 8 GB | 12 GB | 16 GB | 24 GB | Quality drops at | Protocol |
 |---|---|---|---|---|---|---|---|---|---|
+| [Gemma 4 E2B IT](reports/gemma-4-e2b-it.md) | 2026-04-02 | 2.3B effective / 5.1B total | Q5_K_M | Q5_K_M | Q5_K_M | Q5_K_M | Q5_K_M | none tested | serial; input/scorer hashes recorded |
 | [Qwen3.5-4B](reports/qwen3.5-4b.md) | 2026-03-02 | 4B dense | Q4_K_M | Q4_K_M | Q4_K_M | Q4_K_M | Q4_K_M | UD-IQ3_XXS | legacy / concurrent; input/scorer hashes unrecorded |
 | [Ministral 3 3B Instruct](reports/ministral-3-3b-instruct-2512.md) | 2025-12-02 | 3.4B dense | Q5_K_M | Q5_K_M | Q5_K_M | Q5_K_M | Q5_K_M | none tested | serial; input/scorer hashes recorded |
 | [Llama 3.2 3B Instruct](reports/llama-3.2-3b-instruct.md) | 2024-09-25 | 3B dense | Q8_0 | BF16 | BF16 | BF16 | BF16 | Q4_K_M | serial; input/scorer hashes recorded |
@@ -24,7 +25,7 @@ For every quant:
 |---|---|
 | VRAM | llama.cpp's own CUDA buffer total (weights + KV cache + compute) at 8k and 32k context, all layers on the GPU |
 | tok/s | `llama-bench`, 128-token generation and 512-token prefill, 3 reps |
-| KLD, top-1 same | `llama-perplexity --kl-divergence` against the full-precision logits on 40×512 tokens of wikitext-2 |
+| KLD, top-1 same | `llama-perplexity --kl-divergence` against the encoded full-precision log probabilities on 40×512 tokens of wikitext-2 |
 | Coding | 80 HumanEval problems, generated code executed against the reference tests |
 | Math | 120 GSM8K problems, exact final answer |
 | Reasoning | 120 BIG-Bench Hard items (boolean expressions, dates, logical deduction, shuffled objects, multistep arithmetic, web of lies) |
@@ -44,17 +45,16 @@ Ground rules:
 
 ## Hardware
 
-Everything runs in a Kaggle notebook on an NVIDIA T4 (16 GB, the same Turing generation as an RTX 2060/2070/2080). VRAM and speed are measured on the T4; CUDA allocator differences, device architecture and offload settings can change both. The memory figure excludes system RAM, and full layer offload can still leave tensors on the host. The budget recommendations use the quality-run GPU measurements, not the best result from a different card.
+Everything runs in a Kaggle notebook on an NVIDIA T4 (16 GB, the same Turing generation as an RTX 2060/2070/2080). VRAM and speed are measured on the T4; CUDA allocator differences, device architecture and offload settings can change both. The memory figure excludes system RAM, and full layer offload can still leave tensors on the host. The budget recommendations use the quality-run GPU measurements, not the best result from a different card. Gemma 4 E2B uses host-side per-layer embedding lookups; its measured CUDA buffers do not describe its full system memory requirement. [Gemma measurement notes](models/gemma-tool-compatibility.md#memory).
 
 ## Pending benchmarks
 
-- [Gemma 4 E2B IT](models/gemma-4-e2b-it.yaml): awaiting native-tool and T4 offload preflight.
 - [Qwen3.5-4B (serial)](models/qwen3.5-4b-serial.yaml): separate pinned rerun of all twelve variants; the historical ladder remains above.
 
 Models excluded from the current comparison:
 
 - [Phi-4 Mini Instruct](models/phi-4-mini-tool-template.md): both precision variants returned no structured calls on the five-case smoke test, even after a template compatibility fix.
-- [Gemma 3 4B IT](models/gemma-tool-compatibility.md): the pinned GGUF templates do not support the native tool API used by the benchmark. No GPU ladder was run; Gemma 4 is the replacement candidate.
+- [Gemma 3 4B IT](models/gemma-tool-compatibility.md): the pinned GGUF templates do not support the native tool API used by the benchmark. No GPU ladder was run; Gemma 4 E2B IT was benchmarked instead.
 
 These are compatibility exclusions, not zero task scores or quantization failures.
 
@@ -89,7 +89,7 @@ Benchmarks: HumanEval (MIT), GSM8K (MIT), BIG-Bench Hard (MIT), IFEval (Apache-2
 
 ## Comparing models
 
-Each row recommends a quantization of one model, not the best model overall. Raw scores are percentages correct on the same frozen items. Retention is quant accuracy divided by its own 16-bit reference accuracy; a weak model that retains 100% can still be worse than a stronger model that retains 95%. The CSV includes equal-weight six-suite macro accuracy and its percentage-point delta from the reference. Overall retention is undefined if any reference suite has zero accuracy. KLD, top-1 agreement and perplexity use the model's own tokenizer and logits and are only directly interpreted within its quant ladder.
+Each row recommends a quantization of one model, not the best model overall. Raw scores are percentages correct on the same frozen items. Retention is quant accuracy divided by its own 16-bit reference accuracy; a weak model that retains 100% can still be worse than a stronger model that retains 95%. The CSV includes equal-weight six-suite macro accuracy and its percentage-point delta from the reference. Overall retention is undefined if any reference suite has zero accuracy. KLD, top-1 agreement and perplexity use the model's own tokenizer and logits and are only directly interpreted within its quant ladder. The pinned [llama-perplexity implementation](https://github.com/ggml-org/llama.cpp/blob/b13350/tools/perplexity/perplexity.cpp#L79-L107) stores baseline log probabilities in a 16-bit encoding with clipped low logits; the KL sum also [omits very low-probability terms](https://github.com/ggml-org/llama.cpp/blob/b13350/tools/perplexity/perplexity.cpp#L207-L234). The raw JSON's `ppl_ratio` uses this stored baseline, not the independently printed reference PPL. See the [Gemma example](models/gemma-tool-compatibility.md#perplexity) for a case where the distinction matters.
 
 Long-context tiers are approximate token lengths, built from identical text at fixed character offsets; tokenizers differ. Actual prompt lengths are saved per item. Do not interpret the nominal tiers as identical token counts across families. Long-context requests now run one at a time in the shared 32k KV pool.
 

@@ -7,7 +7,7 @@ params: 2.3B effective / 5.1B total
 license: Apache-2.0
 reference: BF16
 chat_template_kwargs: {enable_thinking: false}
-notes: "Text-only community GGUF conversion; excludes vision and audio projectors, MTP and QAT variants. Native tools and full offload require T4 preflight."
+notes: "Text-only community GGUF conversion; excludes vision and audio projectors, MTP and QAT variants. Native tools and full layer offload passed T4 preflight. Per-layer embeddings use host-side lookups; CUDA buffer totals exclude host RAM. [Memory and perplexity notes](../models/gemma-tool-compatibility.md)."
 quants:
   BF16: gemma-4-E2B-it-BF16.gguf
   Q8_0: gemma-4-E2B-it-Q8_0.gguf
