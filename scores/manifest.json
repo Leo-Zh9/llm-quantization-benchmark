@@ -1,0 +1,772 @@
+{
+  "schema_version": 1,
+  "gpu": "Tesla T4",
+  "llama_cpp": "b13350 (557d16642)",
+  "context": 32768,
+  "slots": 4,
+  "longctx_workers": 1,
+  "kl_chunks": 40,
+  "suite_names": [
+    "coding",
+    "math",
+    "reasoning",
+    "longctx",
+    "tools",
+    "instruct"
+  ],
+  "suite_counts": [
+    80,
+    120,
+    120,
+    36,
+    80,
+    80
+  ],
+  "input_sha256": {
+    "coding": "0aae3e9dba12ec7582ce24424814a8c7e65c15c32c231eee00de71b986e682ea",
+    "math": "e5283c7294c38a3526fa9e2e9f1681459b3b05fa5fcf8f9e0db9dd1128f73c4b",
+    "reasoning": "d7005f60da4cd8e463f692082e903f550ad271e57cd095b3f95d3a115fb5a604",
+    "longctx": "03f5a05308048d76441b5f664911f85b93fd84f682504f536c6056d832908add",
+    "tools": "c1698e5a17af55ba995161fdf141e67cda780f40445a2c3f547ca03d43323336",
+    "instruct": "358c060d303a7ab9b14d01a78ed106f8a110c3ce4dfa47f4c55d057e52fe1c28",
+    "wikitext": "173c87a53759e0201f33e0ccf978e510c2042d7f2cb78229d9a50d79b9e7dd08"
+  },
+  "scoring_sha256": {
+    "suites.py": "6559bdf7283e680e16654b6a4932e90a8f1965ed32c23e30e5867629868ac57d",
+    "ifeval.py": "1e349cc168526049bf3e4c87b51a53bcb72ad1695b371dab895da8cd9b30f9e9",
+    "client.py": "054b273c4ef6df3874303647d7c299f96dd54152499f6a12183af455223c0041"
+  },
+  "models": [
+    {
+      "model_id": 0,
+      "slug": "qwen3.5-0.8b",
+      "revision": "6ab461498e2023f6e3c1baea90a8f0fe38ab64d0",
+      "archive_version": 15,
+      "archive_bytes": 1345281,
+      "archive_sha256": "210c259ca335ad73dd5f415f422a275262d22dd80b05d79d69e9876eca2046e9",
+      "variants": [
+        "BF16",
+        "Q8_0",
+        "Q6_K",
+        "Q5_K_M",
+        "UD-Q4_K_XL",
+        "Q4_K_M",
+        "IQ4_XS",
+        "Q3_K_M",
+        "UD-IQ3_XXS",
+        "UD-Q2_K_XL",
+        "UD-IQ2_M",
+        "UD-IQ2_XXS"
+      ],
+      "reference_id": 0,
+      "server_args": [
+        "--reasoning",
+        "off"
+      ],
+      "chat_template_kwargs": {
+        "enable_thinking": false
+      }
+    },
+    {
+      "model_id": 1,
+      "slug": "granite-4.0-h-micro",
+      "revision": "0577b1ba05f77dc2b7f554cf427a69dd0c8f18af",
+      "archive_version": 17,
+      "archive_bytes": 480984,
+      "archive_sha256": "6562b7a01cca4f7e138256ab7c07173829b2a3353b6bd4ea4b8d8141c0ed84d4",
+      "variants": [
+        "BF16",
+        "Q8_0",
+        "Q5_K_M",
+        "Q4_K_M"
+      ],
+      "reference_id": 0,
+      "server_args": [],
+      "chat_template_kwargs": {}
+    },
+    {
+      "model_id": 2,
+      "slug": "lfm2.5-1.2b-instruct",
+      "revision": "8ed288026e23958ad9dfa92d53ed773a8eee7125",
+      "archive_version": 20,
+      "archive_bytes": 480255,
+      "archive_sha256": "6a804ffae59d22599d54732a22a3eaa646ede122c5111f1d19e88bd4f3df5370",
+      "variants": [
+        "BF16",
+        "Q8_0",
+        "Q5_K_M",
+        "Q4_K_M"
+      ],
+      "reference_id": 0,
+      "server_args": [],
+      "chat_template_kwargs": {}
+    },
+    {
+      "model_id": 3,
+      "slug": "granite-4.0-h-1b",
+      "revision": "74f5511840300fdee7c70ccfc5bd57ecde0c8bbc",
+      "archive_version": 23,
+      "archive_bytes": 449425,
+      "archive_sha256": "ff09e3f36cc175f864c666f5f7b9c6de3b7e1f10ff0286c423ceac85e4b361a8",
+      "variants": [
+        "BF16",
+        "Q8_0",
+        "Q5_K_M",
+        "Q4_K_M"
+      ],
+      "reference_id": 0,
+      "server_args": [],
+      "chat_template_kwargs": {}
+    }
+  ],
+  "summary": [
+    {
+      "model_id": 0,
+      "variant_id": 0,
+      "passed": [
+        26,
+        62,
+        75,
+        36,
+        62,
+        46
+      ],
+      "metrics": {
+        "size_gb": 1.52,
+        "ppl": 16.6148,
+        "ppl_ratio": null,
+        "kld_mean": null,
+        "kld_p99": null,
+        "kld_max": null,
+        "same_top_p": null,
+        "pp512": 6039.7,
+        "pp512_sd": 1388.9,
+        "tg128": 100.8,
+        "tg128_sd": 0.5,
+        "vram_8192_mib": 1603.4,
+        "vram_32768_mib": 1915.4
+      }
+    },
+    {
+      "model_id": 0,
+      "variant_id": 1,
+      "passed": [
+        25,
+        65,
+        68,
+        36,
+        63,
+        45
+      ],
+      "metrics": {
+        "size_gb": 0.81,
+        "ppl": 16.609001,
+        "ppl_ratio": 0.99993,
+        "kld_mean": 0.001389,
+        "kld_p99": 0.006704,
+        "kld_max": 0.050269,
+        "same_top_p": 97.755,
+        "pp512": 5979.5,
+        "pp512_sd": 570.8,
+        "tg128": 185.0,
+        "tg128_sd": 1.1,
+        "vram_8192_mib": 931.1,
+        "vram_32768_mib": 1243.1
+      }
+    },
+    {
+      "model_id": 0,
+      "variant_id": 2,
+      "passed": [
+        27,
+        72,
+        69,
+        36,
+        66,
+        49
+      ],
+      "metrics": {
+        "size_gb": 0.64,
+        "ppl": 16.770815,
+        "ppl_ratio": 1.009672,
+        "kld_mean": 0.004436,
+        "kld_p99": 0.020552,
+        "kld_max": 0.107595,
+        "same_top_p": 96.167,
+        "pp512": 5366.6,
+        "pp512_sd": 895.9,
+        "tg128": 217.7,
+        "tg128_sd": 2.0,
+        "vram_8192_mib": 766.3,
+        "vram_32768_mib": 1078.3
+      }
+    },
+    {
+      "model_id": 0,
+      "variant_id": 3,
+      "passed": [
+        23,
+        65,
+        77,
+        36,
+        63,
+        44
+      ],
+      "metrics": {
+        "size_gb": 0.59,
+        "ppl": 16.478049,
+        "ppl_ratio": 0.992047,
+        "kld_mean": 0.010518,
+        "kld_p99": 0.054334,
+        "kld_max": 0.420936,
+        "same_top_p": 94.333,
+        "pp512": 6096.4,
+        "pp512_sd": 647.0,
+        "tg128": 215.0,
+        "tg128_sd": 1.8,
+        "vram_8192_mib": 719.6,
+        "vram_32768_mib": 1031.6
+      }
+    },
+    {
+      "model_id": 0,
+      "variant_id": 4,
+      "passed": [
+        25,
+        59,
+        73,
+        36,
+        46,
+        49
+      ],
+      "metrics": {
+        "size_gb": 0.56,
+        "ppl": 16.905558,
+        "ppl_ratio": 1.017784,
+        "kld_mean": 0.022205,
+        "kld_p99": 0.121147,
+        "kld_max": 0.490489,
+        "same_top_p": 92.147,
+        "pp512": 5134.6,
+        "pp512_sd": 1607.3,
+        "tg128": 226.5,
+        "tg128_sd": 1.5,
+        "vram_8192_mib": 689.8,
+        "vram_32768_mib": 1001.8
+      }
+    },
+    {
+      "model_id": 0,
+      "variant_id": 5,
+      "passed": [
+        23,
+        58,
+        64,
+        36,
+        30,
+        49
+      ],
+      "metrics": {
+        "size_gb": 0.53,
+        "ppl": 17.237616,
+        "ppl_ratio": 1.037776,
+        "kld_mean": 0.031238,
+        "kld_p99": 0.168931,
+        "kld_max": 1.106463,
+        "same_top_p": 90.5,
+        "pp512": 5975.0,
+        "pp512_sd": 1546.9,
+        "tg128": 229.7,
+        "tg128_sd": 1.1,
+        "vram_8192_mib": 664.8,
+        "vram_32768_mib": 976.8
+      }
+    },
+    {
+      "model_id": 0,
+      "variant_id": 6,
+      "passed": [
+        25,
+        61,
+        57,
+        36,
+        21,
+        46
+      ],
+      "metrics": {
+        "size_gb": 0.49,
+        "ppl": 17.203044,
+        "ppl_ratio": 1.035694,
+        "kld_mean": 0.047542,
+        "kld_p99": 0.262664,
+        "kld_max": 2.57345,
+        "same_top_p": 87.971,
+        "pp512": 6374.2,
+        "pp512_sd": 531.5,
+        "tg128": 233.9,
+        "tg128_sd": 1.2,
+        "vram_8192_mib": 626.7,
+        "vram_32768_mib": 938.7
+      }
+    },
+    {
+      "model_id": 0,
+      "variant_id": 7,
+      "passed": [
+        18,
+        50,
+        66,
+        35,
+        39,
+        36
+      ],
+      "metrics": {
+        "size_gb": 0.47,
+        "ppl": 17.976032,
+        "ppl_ratio": 1.082231,
+        "kld_mean": 0.11757,
+        "kld_p99": 0.714731,
+        "kld_max": 5.959391,
+        "same_top_p": 82.294,
+        "pp512": 5493.9,
+        "pp512_sd": 1384.1,
+        "tg128": 234.4,
+        "tg128_sd": 2.7,
+        "vram_8192_mib": 605.3,
+        "vram_32768_mib": 917.3
+      }
+    },
+    {
+      "model_id": 0,
+      "variant_id": 8,
+      "passed": [
+        12,
+        25,
+        27,
+        36,
+        30,
+        21
+      ],
+      "metrics": {
+        "size_gb": 0.4,
+        "ppl": 20.985858,
+        "ppl_ratio": 1.263435,
+        "kld_mean": 0.242458,
+        "kld_p99": 1.38055,
+        "kld_max": 5.390634,
+        "same_top_p": 75.127,
+        "pp512": 5403.0,
+        "pp512_sd": 713.9,
+        "tg128": 215.8,
+        "tg128_sd": 1.5,
+        "vram_8192_mib": 536.7,
+        "vram_32768_mib": 848.7
+      }
+    },
+    {
+      "model_id": 0,
+      "variant_id": 9,
+      "passed": [
+        7,
+        10,
+        2,
+        28,
+        13,
+        23
+      ],
+      "metrics": {
+        "size_gb": 0.42,
+        "ppl": 22.836337,
+        "ppl_ratio": 1.374842,
+        "kld_mean": 0.340081,
+        "kld_p99": 1.898522,
+        "kld_max": 6.745402,
+        "same_top_p": 71.422,
+        "pp512": 4808.3,
+        "pp512_sd": 1305.3,
+        "tg128": 229.2,
+        "tg128_sd": 0.9,
+        "vram_8192_mib": 555.3,
+        "vram_32768_mib": 867.3
+      }
+    },
+    {
+      "model_id": 0,
+      "variant_id": 10,
+      "passed": [
+        7,
+        12,
+        10,
+        10,
+        21,
+        15
+      ],
+      "metrics": {
+        "size_gb": 0.37,
+        "ppl": 25.290108,
+        "ppl_ratio": 1.522569,
+        "kld_mean": 0.400581,
+        "kld_p99": 2.242447,
+        "kld_max": 7.595699,
+        "same_top_p": 69.637,
+        "pp512": 5737.4,
+        "pp512_sd": 675.9,
+        "tg128": 211.8,
+        "tg128_sd": 1.1,
+        "vram_8192_mib": 511.6,
+        "vram_32768_mib": 823.6
+      }
+    },
+    {
+      "model_id": 0,
+      "variant_id": 11,
+      "passed": [
+        0,
+        2,
+        0,
+        1,
+        0,
+        8
+      ],
+      "metrics": {
+        "size_gb": 0.34,
+        "ppl": 56.540042,
+        "ppl_ratio": 3.403944,
+        "kld_mean": 1.135784,
+        "kld_p99": 5.002724,
+        "kld_max": 11.371965,
+        "same_top_p": 49.686,
+        "pp512": 5140.5,
+        "pp512_sd": 885.9,
+        "tg128": 220.5,
+        "tg128_sd": 5.5,
+        "vram_8192_mib": 479.5,
+        "vram_32768_mib": 791.5
+      }
+    },
+    {
+      "model_id": 1,
+      "variant_id": 0,
+      "passed": [
+        67,
+        106,
+        65,
+        35,
+        79,
+        61
+      ],
+      "metrics": {
+        "size_gb": 6.39,
+        "ppl": 9.4758,
+        "ppl_ratio": null,
+        "kld_mean": null,
+        "kld_p99": null,
+        "kld_max": null,
+        "same_top_p": null,
+        "pp512": 2272.5,
+        "pp512_sd": 24.2,
+        "tg128": 37.1,
+        "tg128_sd": 0.1,
+        "vram_8192_mib": 6299.0,
+        "vram_32768_mib": 6515.0
+      }
+    },
+    {
+      "model_id": 1,
+      "variant_id": 1,
+      "passed": [
+        66,
+        102,
+        68,
+        35,
+        78,
+        60
+      ],
+      "metrics": {
+        "size_gb": 3.4,
+        "ppl": 9.438547,
+        "ppl_ratio": 0.999884,
+        "kld_mean": 0.003016,
+        "kld_p99": 0.02239,
+        "kld_max": 0.771689,
+        "same_top_p": 97.196,
+        "pp512": 1968.4,
+        "pp512_sd": 7.5,
+        "tg128": 56.0,
+        "tg128_sd": 0.4,
+        "vram_8192_mib": 3450.7,
+        "vram_32768_mib": 3666.7
+      }
+    },
+    {
+      "model_id": 1,
+      "variant_id": 2,
+      "passed": [
+        66,
+        101,
+        72,
+        36,
+        79,
+        60
+      ],
+      "metrics": {
+        "size_gb": 2.27,
+        "ppl": 9.460659,
+        "ppl_ratio": 1.002226,
+        "kld_mean": 0.015884,
+        "kld_p99": 0.15962,
+        "kld_max": 1.591107,
+        "same_top_p": 94.324,
+        "pp512": 2015.7,
+        "pp512_sd": 16.0,
+        "tg128": 72.8,
+        "tg128_sd": 0.3,
+        "vram_8192_mib": 2378.5,
+        "vram_32768_mib": 2594.5
+      }
+    },
+    {
+      "model_id": 1,
+      "variant_id": 3,
+      "passed": [
+        61,
+        97,
+        62,
+        35,
+        78,
+        55
+      ],
+      "metrics": {
+        "size_gb": 1.94,
+        "ppl": 9.577075,
+        "ppl_ratio": 1.014559,
+        "kld_mean": 0.047681,
+        "kld_p99": 0.549996,
+        "kld_max": 2.565373,
+        "same_top_p": 90.686,
+        "pp512": 1917.9,
+        "pp512_sd": 13.5,
+        "tg128": 73.0,
+        "tg128_sd": 0.5,
+        "vram_8192_mib": 2063.0,
+        "vram_32768_mib": 2279.0
+      }
+    },
+    {
+      "model_id": 2,
+      "variant_id": 0,
+      "passed": [
+        43,
+        86,
+        42,
+        31,
+        73,
+        63
+      ],
+      "metrics": {
+        "size_gb": 2.34,
+        "ppl": 16.9116,
+        "ppl_ratio": null,
+        "kld_mean": null,
+        "kld_p99": null,
+        "kld_max": null,
+        "same_top_p": null,
+        "pp512": 7648.5,
+        "pp512_sd": 1500.3,
+        "tg128": 106.6,
+        "tg128_sd": 0.0,
+        "vram_8192_mib": 2400.7,
+        "vram_32768_mib": 2712.7
+      }
+    },
+    {
+      "model_id": 2,
+      "variant_id": 1,
+      "passed": [
+        42,
+        83,
+        48,
+        31,
+        72,
+        60
+      ],
+      "metrics": {
+        "size_gb": 1.25,
+        "ppl": 16.996361,
+        "ppl_ratio": 1.006761,
+        "kld_mean": 0.002047,
+        "kld_p99": 0.014001,
+        "kld_max": 0.06177,
+        "same_top_p": 97.431,
+        "pp512": 6522.4,
+        "pp512_sd": 1755.1,
+        "tg128": 171.0,
+        "tg128_sd": 0.3,
+        "vram_8192_mib": 1354.4,
+        "vram_32768_mib": 1666.4
+      }
+    },
+    {
+      "model_id": 2,
+      "variant_id": 2,
+      "passed": [
+        42,
+        82,
+        43,
+        31,
+        71,
+        65
+      ],
+      "metrics": {
+        "size_gb": 0.84,
+        "ppl": 16.814053,
+        "ppl_ratio": 0.995962,
+        "kld_mean": 0.023702,
+        "kld_p99": 0.171035,
+        "kld_max": 1.541177,
+        "same_top_p": 91.461,
+        "pp512": 5339.0,
+        "pp512_sd": 1641.9,
+        "tg128": 208.5,
+        "tg128_sd": 1.0,
+        "vram_8192_mib": 970.2,
+        "vram_32768_mib": 1282.2
+      }
+    },
+    {
+      "model_id": 2,
+      "variant_id": 3,
+      "passed": [
+        38,
+        82,
+        36,
+        31,
+        72,
+        61
+      ],
+      "metrics": {
+        "size_gb": 0.73,
+        "ppl": 18.421505,
+        "ppl_ratio": 1.091178,
+        "kld_mean": 0.095514,
+        "kld_p99": 0.673442,
+        "kld_max": 3.359545,
+        "same_top_p": 83.676,
+        "pp512": 5937.1,
+        "pp512_sd": 1299.5,
+        "tg128": 226.6,
+        "tg128_sd": 0.8,
+        "vram_8192_mib": 862.9,
+        "vram_32768_mib": 1174.9
+      }
+    },
+    {
+      "model_id": 3,
+      "variant_id": 0,
+      "passed": [
+        58,
+        88,
+        53,
+        34,
+        77,
+        56
+      ],
+      "metrics": {
+        "size_gb": 2.93,
+        "ppl": 11.1807,
+        "ppl_ratio": null,
+        "kld_mean": null,
+        "kld_p99": null,
+        "kld_max": null,
+        "same_top_p": null,
+        "pp512": 3583.2,
+        "pp512_sd": 576.0,
+        "tg128": 59.7,
+        "tg128_sd": 0.4,
+        "vram_8192_mib": 2961.8,
+        "vram_32768_mib": 3177.8
+      }
+    },
+    {
+      "model_id": 3,
+      "variant_id": 1,
+      "passed": [
+        60,
+        91,
+        48,
+        34,
+        77,
+        58
+      ],
+      "metrics": {
+        "size_gb": 1.56,
+        "ppl": 11.221999,
+        "ppl_ratio": 1.006159,
+        "kld_mean": 0.004688,
+        "kld_p99": 0.022816,
+        "kld_max": 0.156099,
+        "same_top_p": 96.02,
+        "pp512": 3356.7,
+        "pp512_sd": 24.6,
+        "tg128": 95.6,
+        "tg128_sd": 0.5,
+        "vram_8192_mib": 1655.8,
+        "vram_32768_mib": 1871.8
+      }
+    },
+    {
+      "model_id": 3,
+      "variant_id": 2,
+      "passed": [
+        57,
+        92,
+        44,
+        34,
+        77,
+        56
+      ],
+      "metrics": {
+        "size_gb": 1.05,
+        "ppl": 11.322017,
+        "ppl_ratio": 1.015127,
+        "kld_mean": 0.018137,
+        "kld_p99": 0.125437,
+        "kld_max": 0.89315,
+        "same_top_p": 92.902,
+        "pp512": 3446.5,
+        "pp512_sd": 138.7,
+        "tg128": 125.3,
+        "tg128_sd": 0.4,
+        "vram_8192_mib": 1169.1,
+        "vram_32768_mib": 1385.1
+      }
+    },
+    {
+      "model_id": 3,
+      "variant_id": 3,
+      "passed": [
+        52,
+        88,
+        44,
+        35,
+        78,
+        60
+      ],
+      "metrics": {
+        "size_gb": 0.9,
+        "ppl": 11.546519,
+        "ppl_ratio": 1.035255,
+        "kld_mean": 0.048155,
+        "kld_p99": 0.431029,
+        "kld_max": 2.180605,
+        "same_top_p": 89.451,
+        "pp512": 3305.7,
+        "pp512_sd": 172.9,
+        "tg128": 126.3,
+        "tg128_sd": 0.5,
+        "vram_8192_mib": 1028.5,
+        "vram_32768_mib": 1244.5
+      }
+    }
+  ]
+}
