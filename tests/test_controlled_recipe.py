@@ -149,3 +149,45 @@ def test_matrix_completion_independent_of_announced_chunks(tmp_path):
     assert complete and record["coverage_warnings"]
     assert recipe.coverage_warnings("llama_model_quantize_impl: 3 quantizable tensors have no imatrix data:")
     assert not recipe.coverage_warnings("applying manual override: Q4_K -> Q6_K")
+
+
+def test_b13350_serializes_trailing_singletons_without_changing_shapes():
+    # Match the pinned writer: a source stores the actual rank, but output
+    # always stores 4 axes. Both a vector and matrix retain all extents.
+    source = header()
+    source["tensors"].append({"name": "norm.weight", "type": "F32", "dims": [2048]})
+    original = copy.deepcopy(source)
+    produced = copy.deepcopy(source)
+    produced["tensors"][0]["dims"] = [256, 2, 1, 1]
+    produced["tensors"][1]["dims"] = [2048, 1, 1, 1]
+    recipe.require_shapes(source, produced)
+    recipe.verify_output(source, produced, False)
+    assert recipe.tensor_map(source) == recipe.tensor_map(produced)
+    assert source == original  # raw source descriptors remain available
+    assert produced["tensors"][1]["dims"] == [2048, 1, 1, 1]
+
+
+@pytest.mark.parametrize("dims", [[], [256, 0], [256, -1], [1, 2, 3, 4, 5], [1.5], [True]])
+def test_canonical_shape_rejects_invalid_extents(dims):
+    with pytest.raises(ValueError, match="invalid tensor dimensions"):
+        recipe.canonical_shape(dims)
+
+
+def test_canonical_shape_does_not_hide_transposed_or_renamed_tensor():
+    expected = header()
+    produced = copy.deepcopy(expected)
+    produced["tensors"][0]["dims"] = [256, 1, 2, 1]
+    with pytest.raises(ValueError, match="names or shapes"):
+        recipe.require_shapes(expected, produced)
+    with pytest.raises(ValueError, match="substituted"):
+        recipe.verify_output(expected, produced, False)
+    produced["tensors"][0]["dims"] = [256, 2, 1, 1]
+    produced["tensors"][0]["name"] = "different.weight"
+    with pytest.raises(ValueError, match="names or shapes"):
+        recipe.require_shapes(expected, produced)
+    with pytest.raises(ValueError, match="substituted"):
+        recipe.verify_output(expected, produced, False)
+    produced["tensors"][0]["name"] = expected["tensors"][0]["name"]
+    produced["tensors"][0]["type"] = "Q6_K"
+    with pytest.raises(ValueError, match="substituted"):
+        recipe.verify_output(expected, produced, False)

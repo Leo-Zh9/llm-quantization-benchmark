@@ -98,9 +98,18 @@ def local_header(path):
         return gguf_metadata.summarize(stream.read(gguf_metadata.PREFIX_BYTES), path.stat().st_size)
 
 
+def canonical_shape(dims):
+    # b13350 gguf.cpp:write_tensor_meta always serializes GGML_MAX_DIMS
+    # axes. Older input GGUFs may omit trailing singleton axes. Their
+    # implicit extents are one, not zero; preserve axis order and sizes.
+    if not 1 <= len(dims) <= 4 or any(type(n) is not int or n <= 0 for n in dims):
+        raise ValueError("invalid tensor dimensions")
+    return tuple(dims) + (1,) * (4 - len(dims))
+
+
 def tensor_map(header):
     rows = header["tensors"]
-    result = {t["name"]: (tuple(t["dims"]), t["type"]) for t in rows}
+    result = {t["name"]: (canonical_shape(t["dims"]), t["type"]) for t in rows}
     if len(result) != len(rows) or not result:
         raise ValueError("duplicate or absent tensors")
     return result
@@ -250,10 +259,17 @@ def execute(out, budget_minutes=105):
                 "coverage_scope": "reported gaps only; quantizer excludes embedding/output weights from missing-data warnings",
                 "tools": {name: {"path": str(path), "sha256": sha(path), "build": None}
                           for name, path in tools.items()}, "commands": [],
-                "outputs": {}}
+                "shape_comparison": "four ordered positive extents; omitted trailing axes are one",
+                "headers_before_validation": {}, "outputs": {}}
 
     def save():
         (out / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
+
+    def record_header(name, header):
+        # Preserve original serialized extents; derived shape equality
+        # must not erase the evidence needed to diagnose a failed gate.
+        manifest["headers_before_validation"][name] = header
+        save()
 
     def remaining_time():
         remaining = int(deadline - time.monotonic())
@@ -295,12 +311,14 @@ def execute(out, budget_minutes=105):
         # info printer immediately before each quantization; attest those logs.
         source, manifest["source"] = pinned_source(m, out / "source")
         source_header = local_header(source)
+        record_header("source", source_header)
         if not {kind for _, kind in tensor_map(source_header).values()} <= {"BF16", "F32"}:
             raise ValueError("unexpected source precision")
         if any(key.startswith("quantize.imatrix.") for key in source_header["metadata"]):
             raise ValueError("source has calibration metadata")
         layouts = {key: gguf_metadata.fetch_header(m, quant) for key, quant in RECIPES.items()}
         for key, header in layouts.items():
+            record_header(key + "-observed", header)
             require_shapes(source_header, header)
             (out / f"{key}-layout.txt").write_text(assignment(header))
             (out / f"{key}-observed.json").write_text(json.dumps(header, indent=2) + "\n")
@@ -314,6 +332,7 @@ def execute(out, budget_minutes=105):
                command("reference", [quantize, source, reference, "F16", THREADS], 1200),
                "reference")
         reference_header = local_header(reference)
+        record_header("reference", reference_header)
         require_shapes(source_header, reference_header)
         if not {kind for _, kind in tensor_map(reference_header).values()} <= {"F16", "F32"}:
             raise ValueError("unexpected reference precision")
@@ -358,6 +377,7 @@ def execute(out, budget_minutes=105):
                         manifest["status"] = "partial_calibration"
                     save()
                 produced = local_header(dest)
+                record_header(name, produced)
                 verify_output(layouts[key], produced, cal)
                 describe(name, dest, produced)
             if manifest["status"] == "partial_calibration":
