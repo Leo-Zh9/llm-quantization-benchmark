@@ -1,0 +1,14 @@
+name: Granite 4.0 H 1B
+slug: granite-4.0-h-1b
+repo: unsloth/granite-4.0-h-1b-GGUF
+revision: 74f5511840300fdee7c70ccfc5bd57ecde0c8bbc
+released: 2025-10-28
+params: 1B hybrid dense
+license: Apache-2.0
+reference: BF16
+notes: "Matched-family size comparison with Granite 4.0 H Micro; community GGUF conversion. Native tool handling and full offload need preflight. The size label is the model's marketed name."
+quants:
+  BF16: granite-4.0-h-1b-BF16.gguf
+  Q8_0: granite-4.0-h-1b-Q8_0.gguf
+  Q5_K_M: granite-4.0-h-1b-Q5_K_M.gguf
+  Q4_K_M: granite-4.0-h-1b-Q4_K_M.gguf
