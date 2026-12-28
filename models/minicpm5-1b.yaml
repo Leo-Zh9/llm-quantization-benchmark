@@ -1,0 +1,15 @@
+name: MiniCPM5 1B
+slug: minicpm5-1b
+repo: NANI-Nithin/MiniCPM5-1B-GGUF
+revision: 593c362eb3eba7519e5b643f51a521a8593e1d26
+released: 2026-05
+params: 1.08B
+license: Apache-2.0
+reference: BF16
+chat_template_kwargs: {enable_thinking: false}
+notes: "Community GGUF conversion of openbmb/MiniCPM5-1B, with 131,072-token declared context. The publisher's model repository was created in May 2026; public release day is unverified. All four GGUFs embed the same native XML tool-call template tested by llama.cpp b13350. Calibration provenance is unverified. Native tool handling and full layer offload must pass GPU preflight before full evaluation."
+quants:
+  BF16: MiniCPM5-1B-BF16.gguf
+  Q8_0: MiniCPM5-1B-Q8_0.gguf
+  Q5_K_M: MiniCPM5-1B-Q5_K_M.gguf
+  Q4_K_M: MiniCPM5-1B-Q4_K_M.gguf
