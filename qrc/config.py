@@ -60,6 +60,10 @@ class Model:
     notes: str = ""
 
     @property
+    def local_only(self) -> bool:
+        return False
+
+    @property
     def dir(self) -> Path:
         root = MODELS_DIR / self.slug
         return root / self.revision if self.revision else root

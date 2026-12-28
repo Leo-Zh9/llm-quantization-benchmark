@@ -20,6 +20,9 @@ VRAM_CTX = (8192, 32768)
 
 
 def download(m: Model, quant: str):
+    if m.local_only:
+        m.path(quant)  # validates local manifest and file; never fall back to Hub
+        return
     target = m.path(quant)
     if target.exists():
         return
@@ -124,6 +127,8 @@ def input_fingerprints():
 
 def quality(m: Model, quants=None, suites=None, force=False, cleanup=False, limit=None, chunks=KLD_CHUNKS):
     """KL divergence vs the reference and the task suites. GPU-independent up to kernel noise."""
+    if m.local_only:
+        raise ValueError("controlled recipes support compatibility smoke only")
     llama.require_gpu()
     g, build = gpu(), llama_build()
     out = m.quality_dir()
@@ -173,6 +178,8 @@ def quality(m: Model, quants=None, suites=None, force=False, cleanup=False, limi
 
 def speed(m: Model, quants=None, force=False, cleanup=False):
     """VRAM at fixed contexts (llama.cpp's own buffer accounting) and llama-bench throughput."""
+    if m.local_only:
+        raise ValueError("controlled recipes support compatibility smoke only")
     llama.require_gpu()
     g, build = gpu(), llama_build()
     out = m.speed_dir(g["slug"])
