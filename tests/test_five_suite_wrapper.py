@@ -189,12 +189,18 @@ def test_bad_binaries(job, tmp_path, case):
     refused(job, "llama.cpp")
 
 
+def started_ago(job, monkeypatch, seconds):
+    """Fix the clock: a fresh CI runner has not been up as long as these sessions."""
+    monkeypatch.setattr(wrapper.time, "monotonic", lambda: 1_000_000.0)
+    job.started = 1_000_000.0 - seconds
+
+
 @pytest.mark.parametrize("case", ["quota", "expired", "output"])
-def test_clock_quota_and_existing_output(job, case):
+def test_clock_quota_and_existing_output(job, monkeypatch, case):
     if case == "quota":
         job.quota = job.cohort.outer_minutes / 60 - 0.1
     elif case == "expired":
-        job.started = time.monotonic() - job.cohort.outer_minutes * 60 - 1
+        started_ago(job, monkeypatch, job.cohort.outer_minutes * 60 + 1)
     else:
         job.final.write_text("existing")
     with pytest.raises(wrapper.Refused):
@@ -204,8 +210,8 @@ def test_clock_quota_and_existing_output(job, case):
         assert job.final.read_text() == "existing"
 
 
-def test_setup_overrun_leaves_too_little_time(job):
-    job.started = time.monotonic() - (job.cohort.outer_minutes - job.cohort.inner_min) * 60
+def test_setup_overrun_leaves_too_little_time(job, monkeypatch):
+    started_ago(job, monkeypatch, (job.cohort.outer_minutes - job.cohort.inner_min) * 60)
     refused(job, "too little")
 
 
