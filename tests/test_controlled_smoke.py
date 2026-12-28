@@ -74,18 +74,28 @@ def test_no_full_grade(tmp_path):
         run.speed(m)
 
 
-@pytest.mark.parametrize("failure", [None, "bad-id", "error", "no-call", "partial-offload"])
+@pytest.mark.parametrize("failure", [None, "bad-id", "error", "no-call", "partial-offload", "missing-offload", "ambiguous-offload", "fake-offload", "load-error"])
 def test_smoke_orchestrates_fresh_generation(tmp_path, monkeypatch, failure):
     calls = []
     base = config.load_model(recipe.MODEL)
     monkeypatch.setattr(recipe, "execute", lambda root, budget: materialized(root))
     monkeypatch.setattr(smoke, "validate_generation", lambda root: (base, json.loads((root / "manifest.json").read_text())))
     monkeypatch.setattr(run, "input_fingerprints", lambda: {"test": "pinned"})
-    def fake_run(m, role, out, suites):
+    def fake_run(m, role, out, suites, *, full_offload, on_ready):
+        assert full_offload is True
         assert m.path(role).is_file()
         calls.append((role, tuple(suites)))
         (out / "logs").mkdir(exist_ok=True)
-        (out / "logs" / (role + "-server.log")).write_text("offloaded 24/24 layers to GPU" if failure != "partial-offload" else "offloaded 23/24 layers to GPU")
+        if failure == "load-error":
+            raise RuntimeError("private failure detail")
+        log = {"partial-offload": "load_tensors: offloaded 23/24 layers to GPU",
+               "missing-offload": "private response content",
+               "ambiguous-offload": "load_tensors: offloaded 24/24 layers to GPU\nload_tensors: offloaded 23/24 layers to GPU",
+               "fake-offload": "response: offloaded 24/24 layers to GPU",
+               }.get(failure, "load_tensors: offloaded 24/24 layers to GPU")
+        log_path = out / "logs" / (role + "-server.log")
+        log_path.write_text(log)
+        on_ready(log_path)
         root = out / "items" / role
         root.mkdir(parents=True)
         for suite in suites:
@@ -100,14 +110,31 @@ def test_smoke_orchestrates_fresh_generation(tmp_path, monkeypatch, failure):
     monkeypatch.setattr(run, "run_tasks", fake_run)
     directory = tmp_path / "new"
     if failure:
-        with pytest.raises(ValueError):
+        with pytest.raises(RuntimeError if failure == "load-error" else ValueError):
             smoke.smoke(directory)
-        assert json.loads((directory / "smoke-summary.json").read_text())["status"] == "failed"
+        raw = (directory / "smoke-summary.json").read_text()
+        summary = json.loads(raw)
+        assert summary["status"] == "failed"
+        assert summary["grading_allowed"] is False
+        assert "private" not in raw
+        expected = {"partial-offload": ("partial", 23, 24),
+                    "missing-offload": ("missing", None, None),
+                    "fake-offload": ("missing", None, None),
+                    "load-error": ("missing", None, None),
+                    "ambiguous-offload": ("ambiguous", None, None),
+                    }.get(failure, ("full", 24, 24))
+        assert summary["roles"]["reference"]["offload"] == dict(zip(("status", "offloaded", "total"), expected))
+        if expected[0] != "full":
+            assert not (directory / "smoke" / "items").exists()
     else:
         smoke.smoke(directory)
         summary = json.loads((directory / "smoke-summary.json").read_text())
         assert summary["grading_allowed"] is False
         assert summary["status"] == "compatibility_verified"
+        assert summary["task_settings"]["full_offload"] is True
+        assert summary["task_settings"]["log_verbosity"] == 4
+        assert all(v["offload"] == {"status": "full", "offloaded": 24, "total": 24}
+                   for v in summary["roles"].values())
         assert set(summary["roles"]) == set(smoke.FILES)
         assert sum(v["tools"]["n"] for v in summary["roles"].values()) == 400
         assert summary["roles"]["reference"]["longctx"]["n"] == 36
@@ -231,3 +258,87 @@ def test_generation_revalidation(tmp_path, monkeypatch, mistake):
         base, loaded = smoke.validate_generation(root)
         assert loaded == m
         assert base.slug == recipe.MODEL
+
+@pytest.mark.parametrize("full_offload", [False, True])
+def test_task_server_command_preserves_public_default(tmp_path, monkeypatch, full_offload):
+    from types import SimpleNamespace
+    from qrc import llama
+
+    m = SimpleNamespace(path=lambda q: tmp_path / q, server_args=["--reasoning", "off"])
+    commands = []
+    def start(args, **kwargs):
+        commands.append(args)
+        return SimpleNamespace(poll=lambda: None, terminate=lambda: None, wait=lambda _: None)
+    monkeypatch.setattr(llama, "CPU", False)
+    monkeypatch.setattr(llama.subprocess, "Popen", start)
+    monkeypatch.setattr(llama.requests, "get", lambda *a, **kw: SimpleNamespace(status_code=200))
+    if full_offload:
+        run.run_tasks(m, "reference", tmp_path, [], full_offload=True)
+    else:
+        run.run_tasks(m, "reference", tmp_path, [])
+    args, = commands
+    assert args[args.index("-c") + 1] == str(run.TASK_CTX)
+    assert args[args.index("-np") + 1] == str(run.TASK_SLOTS)
+    assert "-kvu" in args
+    assert args[args.index("--reasoning") + 1] == "off"
+    if full_offload:
+        assert args[args.index("-ngl") + 1] == "99"
+        assert args[args.index("-fit") + 1] == "off"
+        assert args[args.index("-lv") + 1] == "4"
+        assert "-fitc" not in args
+    else:
+        assert args[args.index("-fit") + 1] == "on"
+        assert args[args.index("-fitc") + 1] == str(run.TASK_CTX)
+        assert "-ngl" not in args and "-lv" not in args
+
+
+@pytest.mark.parametrize("marker", ["load_tensors: offloaded 0/0 layers to GPU", "load_tensors: offloaded 25/24 layers to GPU"])
+def test_invalid_offload_counts(marker):
+    assert smoke.offload_evidence(marker)["status"] == "invalid"
+
+
+@pytest.mark.parametrize("marker, expected", [
+    ("load_tensors: offloaded 24/24 layers to GPU", "full"),
+    ("I load_tensors: offloaded 24/24 layers to GPU", "full"),
+    ("0.03.123.456 I load_tensors: offloaded 24/24 layers to GPU", "full"),
+    ("response: offloaded 24/24 layers to GPU", "missing"),
+    ("response: load_tensors: offloaded 24/24 layers to GPU", "missing"),
+    ("load_tensors: offloaded 24/24 layers to GPU extra content", "missing"),
+])
+def test_startup_marker_format(marker, expected):
+    assert smoke.offload_evidence(marker)["status"] == expected
+
+
+@pytest.mark.parametrize("valid", [True, False])
+def test_attestation_callback_precedes_real_task_dispatch(tmp_path, monkeypatch, valid):
+    from contextlib import contextmanager
+    from types import SimpleNamespace
+    @contextmanager
+    def server(path, log, **kwargs):
+        log.parent.mkdir()
+        log.write_text(("load_tensors: " if valid else "response: ") +
+                       "offloaded 24/24 layers to GPU\n")
+        yield
+    monkeypatch.setattr(run.llama, "server", server)
+    seen = []
+    def assert_ready(log):
+        evidence = smoke.offload_evidence(log.read_text())
+        seen.append(evidence["status"])
+        smoke.require(evidence["status"] == "full", "unverified")
+    def load(name):
+        assert seen == ["full"]
+        return [{"id": "1"}]
+    monkeypatch.setattr(run, "load", load)
+    monkeypatch.setattr(run, "SUITES", {"tools": (lambda x: {"messages": [], "max_tokens": 1},
+                                                 lambda x, y: True)})
+    monkeypatch.setattr(run, "chat", lambda *a: {"content": "load_tensors: offloaded 24/24 layers to GPU"})
+    m = SimpleNamespace(path=lambda q: tmp_path / q, server_args=[], chat_template_kwargs={})
+    if valid:
+        run.run_tasks(m, "reference", tmp_path, ["tools"], full_offload=True, on_ready=assert_ready)
+        assert seen == ["full"]
+        assert (tmp_path / "items/reference/tools.jsonl").exists()
+    else:
+        with pytest.raises(ValueError, match="unverified"):
+            run.run_tasks(m, "reference", tmp_path, ["tools"], full_offload=True, on_ready=assert_ready)
+        assert seen == ["missing"]
+        assert not (tmp_path / "items").exists()

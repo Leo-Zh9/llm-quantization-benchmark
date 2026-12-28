@@ -3,11 +3,12 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import subprocess
 from pathlib import Path
 from dataclasses import asdict
 
-from . import config, controlled_recipe as recipe, data, llama, run
+from . import config, controlled_recipe as recipe, data, run
 
 COHORT = "qwen3.5-2b-controlled-recipes-v1"
 FILES = {"reference": "reference-f16.gguf", "k-none": "k-none.gguf",
@@ -160,6 +161,20 @@ def validate_generation(root):
     return base, manifest
 
 
+def offload_evidence(log_text):
+    """Return only numeric load evidence, not task server log content."""
+    counts = {tuple(map(int, pair)) for pair in
+              re.findall(r"(?m)^(?:[0-9]+\.[0-9]{2}\.[0-9]{3}\.[0-9]{3} )?(?:I )?"
+                         r"load_tensors: offloaded (\d+)/(\d+) layers to GPU[ \t]*$", log_text)}
+    if len(counts) != 1:
+        return {"status": "missing" if not counts else "ambiguous",
+                "offloaded": None, "total": None}
+    offloaded, total = counts.pop()
+    status = ("full" if offloaded == total and total > 0 else
+              "partial" if 0 <= offloaded < total else "invalid")
+    return {"status": status, "offloaded": offloaded, "total": total}
+
+
 def smoke(directory, budget_minutes=90):
     root = directory / "generated"
     results = directory / "smoke"
@@ -174,7 +189,8 @@ def smoke(directory, budget_minutes=90):
                                    for name in ("suites.py", "ifeval.py", "client.py")},
                 "task_settings": {"context": run.TASK_CTX, "slots": run.TASK_SLOTS,
                                   "longctx_workers": 1, "server_args": model.server_args,
-                                  "chat_template_kwargs": model.chat_template_kwargs}}
+                                  "chat_template_kwargs": model.chat_template_kwargs,
+                                  "full_offload": True, "log_verbosity": 4}}
     summary = {"cohort": COHORT, "generation_manifest_sha256": model.manifest_sha256,
                "status": "running", "grading_allowed": False, "gpu": manifest["gpu"],
                "build": recipe.BUILD, **protocol, "roles": {}}
@@ -185,11 +201,33 @@ def smoke(directory, budget_minutes=90):
         for role in FILES:
             suites = ["tools", "longctx"] if role == model.reference else ["tools"]
             # run_tasks calls model.path, so the exact local bytes are checked at server startup.
-            run.run_tasks(model, role, results, suites)
-            log = regular(results / "logs", role + "-server.log").read_text(errors="replace")
-            layers = str(llama.parse_buffers(log)["layers_on_gpu"]).split("/")
-            require(len(layers) == 2 and layers[0] == layers[1] and layers[0].isdigit()
-                    and int(layers[0]) > 0, f"{role}: incomplete or unverified task offload")
+            row = {"file_sha256": model.hashes[role][0]}
+            summary["roles"][role] = row
+            def capture_startup(log_path):
+                try:
+                    log = regular(results / "logs", log_path.name).read_text(errors="replace")
+                except (OSError, ValueError):
+                    log = ""
+                evidence = offload_evidence(log)
+                row["offload"] = evidence
+                row["layers_on_gpu"] = (f"{evidence['offloaded']}/{evidence['total']}"
+                                        if evidence["offloaded"] is not None else None)
+                save()
+
+            def attest_ready(log_path):
+                # The pinned loader's marker must be present before any task
+                # prompt or response can enter the log.
+                capture_startup(log_path)
+                require(row["offload"]["status"] == "full",
+                        f"{role}: incomplete or unverified task offload")
+
+            try:
+                run.run_tasks(model, role, results, suites, full_offload=True, on_ready=attest_ready)
+            finally:
+                if "offload" not in row:
+                    # Loading failed before readiness; no tasks could have run.
+                    capture_startup(results / "logs" / (role + "-server.log"))
+            require(row["offload"]["status"] == "full", f"{role}: incomplete or unverified task offload")
             stats = {}
             for suite in suites:
                 path = results / "items" / role / (suite + ".jsonl")
@@ -204,7 +242,7 @@ def smoke(directory, budget_minutes=90):
                     "reference emitted no usable native tool calls")
             # Check again after every server run, not just at process startup.
             model.path(role)
-            summary["roles"][role] = {"file_sha256": model.hashes[role][0], "layers_on_gpu": "/".join(layers), **stats}
+            row.update(stats)
             save()
         summary["status"] = "compatibility_verified"
     except Exception:

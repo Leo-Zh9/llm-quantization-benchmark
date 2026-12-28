@@ -52,10 +52,17 @@ def _save(path, r):
     path.write_text(json.dumps(r, indent=1))
 
 
-def run_tasks(m: Model, quant: str, out_dir, suites: list, limit: int | None = None, on_suite=None) -> dict:
+def run_tasks(m: Model, quant: str, out_dir, suites: list, limit: int | None = None, on_suite=None, *, full_offload=False, on_ready=None) -> dict:
     res = {}
-    with llama.server(m.path(quant), out_dir / "logs" / f"{quant}-server.log", ctx=TASK_CTX,
-                      parallel=TASK_SLOTS, extra=m.server_args):
+    # Preserve the public benchmark's fitting settings. The controlled smoke
+    # instead requires explicit full layer placement and observable load logs.
+    extra = m.server_args + ["-lv", "4"] if full_offload else m.server_args
+    kwargs = {"full_offload": True} if full_offload else {}
+    log_path = out_dir / "logs" / f"{quant}-server.log"
+    with llama.server(m.path(quant), log_path, ctx=TASK_CTX,
+                      parallel=TASK_SLOTS, extra=extra, **kwargs):
+        if on_ready is not None:
+            on_ready(log_path)
         for name in suites:
             make, score = SUITES[name]
             items = load(name)[:limit]
