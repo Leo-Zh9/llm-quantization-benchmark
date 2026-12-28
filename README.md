@@ -4,6 +4,32 @@ Every new open-weight model ships with a dozen GGUF quants, and the advice on wh
 
 The research question is whether cheap measures of quantization damage can predict the loss of specific capabilities across model families and sizes. Each ladder uses the same tasks and llama.cpp build, compared with its own 16-bit reference.
 
+Scores are kept per item, so the comparison shows which answers changed and not only how the average moved. Cheap predictors of the damage (KL, top-1 disagreement, item difficulty) are tested against the real task outcomes, including on a Granite checkpoint whose outcomes did not exist when the [protocol was frozen](reports/independent-family-test.md).
+
+## Found so far
+
+The comparable six-suite dataset has 35,088 graded outcomes across 68 configurations (11 checkpoints).
+
+- **No predictor yet replaces running the tasks.** Normalized KL did worse than knowing the quant format alone on the development checkpoints, and only slightly better in aggregate on three later ones, where it still missed most of a sharp Q4 loss. Item difficulty helps a little, only for questions already in the benchmark whose reference result on the target model is known. Full numbers and what is untested: [predictor conclusion](reports/predictor-conclusion.md).
+- **The same format name can cost very different amounts.** Q4_K_M changed six-suite macro accuracy by -0.49 percentage points on Qwen3.5 4B and -12.99 on MiniCPM5 1B.
+- **A flat average can hide changed answers.** Qwen3.5 4B Q8_0 scored 475 of 516, the same as its reference, after [losing 10 correct answers and gaining 10](reports/comparing-models.md).
+
+These come from one greedy run per variant with thinking off, measured on one Tesla T4. They are not significance tests across models.
+
+## Reproduce without a GPU
+
+These read committed results and run no model:
+
+```sh
+pip install -r requirements.txt
+python -m qrc.scores             # verify the 14,448 score-only outcomes
+python -m qrc audit qwen3.5-2b   # check one ladder against the frozen inputs
+python -m qrc.tail_excess        # format, KL and tail-excess errors, 6 development checkpoints
+python -m qrc.minicpm_holdout    # Granite, LFM2.5 and MiniCPM5
+```
+
+The [other predictor commands](reports/predictor-conclusion.md#reproduce) are listed with the conclusion. [`site/index.html`](site/index.html) shows accuracy, memory and speed by cohort; open it in a browser from a clone. To run new measurements, see [Adding a model](#adding-a-model). The test suite (`python -m pytest -q`, with pytest installed) uses Linux system calls; CI runs it on Ubuntu.
+
 ## Which quant should I download?
 
 Recommended quant per VRAM budget: the smallest file within 1 point of the best quality that fits, leaving 0.5 GB for the desktop, at 8k context. "Quality drops at" is the largest quant that keeps under 95% of full-precision task scores overall, or under 85% on any single suite, since one broken skill (say, tool calling) is what bites in practice. Click a model for the full table.
