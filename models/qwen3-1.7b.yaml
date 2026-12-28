@@ -1,0 +1,16 @@
+name: Qwen3 1.7B
+slug: qwen3-1.7b
+repo: unsloth/Qwen3-1.7B-GGUF
+revision: d7f544eead698dbd1f15126ef60b45a1e1933222
+released: 2025-04-29
+params: 1.7B dense
+license: Apache-2.0
+reference: BF16
+server_args: [--reasoning, "off"]
+chat_template_kwargs: {enable_thinking: false}
+notes: "Conversion of Qwen/Qwen3-1.7B by Unsloth. Four files share the same 310 tensor names and shapes, 40,960-token declared context, and embedded JSON tool-call template. Quantized headers name an importance matrix; calibration bytes and recipe are not independently verified. Non-thinking mode; require native tool calls and full layer offload in GPU preflight. Cross-generation comparison with Qwen3.5 is exploratory, not a matched-size or independent-family test."
+quants:
+  BF16: Qwen3-1.7B-BF16.gguf
+  Q8_0: Qwen3-1.7B-Q8_0.gguf
+  Q5_K_M: Qwen3-1.7B-Q5_K_M.gguf
+  Q4_K_M: Qwen3-1.7B-Q4_K_M.gguf
