@@ -1,6 +1,6 @@
 # Score-only outcomes
 
-This release covers four additional audited checkpoints: Qwen3.5 0.8B (12 variants), Granite 4.0 H Micro (4), LFM2.5 1.2B Instruct (4), and Granite 4.0 H 1B (4). Each variant completed all 516 frozen items; 12,384 outcomes total. Earlier full-response releases under `results/` are unchanged.
+This release covers five additional audited checkpoints: Qwen3.5 0.8B (12 variants), Granite 4.0 H Micro (4), LFM2.5 1.2B Instruct (4), Granite 4.0 H 1B (4), and MiniCPM5 1B (4). Each variant completed all 516 frozen items; 14,448 outcomes total. Earlier full-response releases under `results/` are unchanged.
 
 ## Format
 
@@ -24,4 +24,4 @@ Run from the repository root:
 python -m qrc.scores
 ```
 
-The validator checks exact schema, metadata, file set, item order, uniqueness, boolean outcomes and per-suite score reconciliation. The offline export entry point accepts the four audited roots and exact archive files in manifest order; it verifies archive hashes, CRC and each selected file byte-for-byte before deriving the new dataset. No raw results are copied into this directory.
+The validator checks exact schema, metadata, file set, item order, uniqueness, boolean outcomes and per-suite score reconciliation. The offline export entry point accepts the five audited roots and exact archive files in manifest order; it verifies archive hashes, CRC and each selected file byte-for-byte before deriving the new dataset. It can also extend a validated previous public cohort with newly audited roots and archives using `--previous`; the output must be a separate empty directory. No raw results are copied into this directory.

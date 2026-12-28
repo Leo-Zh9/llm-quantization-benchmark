@@ -21,7 +21,7 @@ def mutate(root, change):
 
 
 def test_published_scores():
-    assert scores.validate(scores.ROOT / "scores") == 12384
+    assert scores.validate(scores.ROOT / "scores") == 14448
 
 
 @pytest.mark.parametrize("bad", ["0,0,anything", "0,0,2", "1,0,1", "0,0,1,anything"])
@@ -76,3 +76,17 @@ def test_duplicate_json_field_denied(cohort):
                                        '  "schema_version": "arbitrary",\n  "schema_version": 1,'))
     with pytest.raises(ValueError, match="noncanonical"):
         scores.validate(cohort)
+
+
+def test_previous_cohort_prefix_is_not_a_complete_current_release(cohort):
+    manifest = json.loads((cohort / "manifest.json").read_text())
+    manifest["models"] = manifest["models"][:-1]
+    manifest["summary"] = [row for row in manifest["summary"] if row["model_id"] != 4]
+    (cohort / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
+    for variant in range(4):
+        (cohort / f"4_{variant}.csv").unlink()
+    assert scores.validate(cohort, scores.MODELS[:-1]) == 12384
+    with pytest.raises(ValueError, match="provenance/schema"):
+        scores.validate(cohort)
+    with pytest.raises(ValueError, match="previous public cohort"):
+        scores.export(cohort.parent / "new", [cohort], [cohort])

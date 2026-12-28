@@ -9,6 +9,7 @@ import hashlib
 import json
 import math
 import re
+import shutil
 import zipfile
 from pathlib import Path
 
@@ -23,6 +24,7 @@ MODELS = (
     ("granite-4.0-h-micro", 17, 480984, "6562b7a01cca4f7e138256ab7c07173829b2a3353b6bd4ea4b8d8141c0ed84d4"),
     ("lfm2.5-1.2b-instruct", 20, 480255, "6a804ffae59d22599d54732a22a3eaa646ede122c5111f1d19e88bd4f3df5370"),
     ("granite-4.0-h-1b", 23, 449425, "ff09e3f36cc175f864c666f5f7b9c6de3b7e1f10ff0286c423ceac85e4b361a8"),
+    ("minicpm5-1b", 25, 499285, "85ad52c2f15f75393b914b8596408c855f31385a1e215d42ae4b0ff8a149e89e"),
 )
 HEADER = ("suite_id", "item_index", "ok")
 METRICS = ("size_gb", "ppl", "ppl_ratio", "kld_mean", "kld_p99", "kld_max", "same_top_p",
@@ -68,10 +70,10 @@ def exact_json(path):
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def metadata_template():
+def metadata_template(registry=MODELS):
     inputs, scoring = fingerprints()
     models = []
-    for model_id, (slug, version, size, sha) in enumerate(MODELS):
+    for model_id, (slug, version, size, sha) in enumerate(registry):
         model = load_model(slug)
         models.append({"model_id": model_id, "slug": slug, "revision": model.revision,
                        "archive_version": version, "archive_bytes": size, "archive_sha256": sha,
@@ -98,14 +100,23 @@ def read_outcomes(path, expected_ids):
     return [pairs[key] for key in expected_ids]
 
 
-def export(root, sources, archives):
-    require(len(sources) == len(archives) == len(MODELS), "need four audited roots and archives")
+def export(root, sources, archives, previous=None):
+    require(0 < len(sources) == len(archives) <= len(MODELS), "need matching audited roots and archives")
+    offset = len(MODELS) - len(sources)
+    require(bool(offset) == (previous is not None), "supply the previous public cohort for an append")
+    if previous is not None:
+        validate(previous, MODELS[:offset])
     require(not root.exists() or not any(root.iterdir()), "score directory must be empty")
     root.mkdir(parents=True, exist_ok=True)
     meta = metadata_template()
     ids = frozen_ids()
     summary = []
-    for model, src, archive in zip(meta["models"], sources, archives):
+    if previous is not None:
+        summary = exact_json(previous / "manifest.json")["summary"]
+        for row in summary:
+            name = path_for(root, row["model_id"], row["variant_id"]).name
+            shutil.copyfile(previous / name, root / name)
+    for model, src, archive in zip(meta["models"][offset:], sources, archives):
         model_id, slug = model["model_id"], model["slug"]
         require(archive.stat().st_size == model["archive_bytes"]
                 and digest(archive.read_bytes()) == model["archive_sha256"], "archive fingerprint differs")
@@ -154,14 +165,14 @@ def export(root, sources, archives):
     validate(root)
 
 
-def validate(root):
+def validate(root, registry=MODELS):
     """Check every public row, ID, schema field, and aggregate against the frozen protocol."""
     manifest_bytes = (root / "manifest.json").read_bytes()
     meta = json.loads(manifest_bytes)
     require(manifest_bytes == (json.dumps(meta, indent=2) + "\n").encode("ascii"),
             "noncanonical manifest serialization")
     summary = meta.pop("summary")
-    require(json.dumps(meta, sort_keys=True) == json.dumps(metadata_template(), sort_keys=True),
+    require(json.dumps(meta, sort_keys=True) == json.dumps(metadata_template(registry), sort_keys=True),
             "public provenance/schema differs")
     expected = {(m["model_id"], v) for m in meta["models"] for v in range(len(m["variants"]))}
     require(len(summary) == len(expected), "wrong number of variants")
@@ -189,7 +200,7 @@ def validate(root):
             counts[sid] += int(line[-1])
         require(row["passed"] == counts and all(type(x) is int for x in row["passed"]), "aggregate differs")
         total += len(expected_ids)
-    require(total == 12384 and seen == expected, "cohort incomplete")
+    require(total == len(expected) * sum(COUNTS) and seen == expected, "cohort incomplete")
     expected_files = {"manifest.json"} | {path_for(root, *pair).name for pair in expected}
     require({p.name for p in root.iterdir()} in (expected_files, expected_files | {"README.md"}),
             "unexpected public score files")
@@ -199,12 +210,13 @@ def validate(root):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=ROOT / "scores")
-    parser.add_argument("--sources", nargs=4, type=Path)
-    parser.add_argument("--archives", nargs=4, type=Path)
+    parser.add_argument("--sources", nargs="+", type=Path)
+    parser.add_argument("--archives", nargs="+", type=Path)
+    parser.add_argument("--previous", type=Path, help="validated earlier public score cohort")
     args = parser.parse_args()
-    if args.sources or args.archives:
+    if args.sources or args.archives or args.previous:
         require(args.sources and args.archives, "supply both sources and archives")
-        export(args.root, args.sources, args.archives)
+        export(args.root, args.sources, args.archives, args.previous)
     print(f"{validate(args.root):,} score-only outcomes verified")
 
 
