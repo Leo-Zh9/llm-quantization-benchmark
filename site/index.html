@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quantization benchmark results</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Quantization benchmark results</h1>
+  <p>Task accuracy, GPU memory and speed for GGUF quantizations, measured on a Tesla T4.
+     Each cohort is shown on its own; nothing is averaged across cohorts.</p>
+  <p id="totals"></p>
+</header>
+<main id="cohorts"><noscript>This page needs JavaScript.</noscript></main>
+<section>
+  <h2>Excluded or not yet run</h2>
+  <ul id="exclusions"></ul>
+  <h2>Reproducible reports</h2>
+  <ul id="reports"></ul>
+</section>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
