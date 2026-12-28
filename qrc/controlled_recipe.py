@@ -157,6 +157,13 @@ def check_matrix_log(log):
             "context": CONTEXT, "batch": CONTEXT, "sequences": 1}
 
 
+def imatrix_args(tool, reference, train, matrix):
+    # b13350 emits the required final-save marker at debug verbosity (5).
+    return [tool, "-m", reference, "-f", train, "-o", matrix,
+            "-c", CONTEXT, "-b", CONTEXT, "--chunks", CHUNKS,
+            "-ngl", 99, "-t", THREADS, "-lv", 5]
+
+
 def coverage_warnings(log):
     return [line.strip() for line in log.splitlines()
             if re.search(r"has partial data|no data for tensor|quantizable tensors have no imatrix data|"
@@ -340,9 +347,7 @@ def execute(out, budget_minutes=105):
         train = out / "wiki.train.raw"
         calibration_text(train, io.BytesIO(data.get(data.SOURCES["wikitext"])))
         matrix = out / "calibration.gguf"
-        log = command("imatrix", [tools["llama-imatrix"], "-m", reference, "-f", train, "-o", matrix,
-                                 "-c", CONTEXT, "-b", CONTEXT, "--chunks", CHUNKS,
-                                 "-ngl", 99, "-t", THREADS, "-lv", 4], 2400)
+        log = command("imatrix", imatrix_args(tools["llama-imatrix"], reference, train, matrix), 2400)
         if sha(tools["llama-imatrix"]) != manifest["tools"]["llama-imatrix"]["sha256"]:
             raise ValueError("imatrix binary changed during generation")
         matrix_record, complete = verify_matrix(local_header(matrix), log, matrix)

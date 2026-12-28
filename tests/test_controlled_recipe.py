@@ -59,6 +59,12 @@ def test_matrix_log_count():
         recipe.check_matrix_log(line + "\n" + line)
 
 
+def test_imatrix_command_enables_required_debug_save_marker():
+    assert recipe.imatrix_args("llama-imatrix", "source.gguf", "wiki.train.raw", "calibration.gguf") == [
+        "llama-imatrix", "-m", "source.gguf", "-f", "wiki.train.raw", "-o", "calibration.gguf",
+        "-c", 512, "-b", 512, "--chunks", 128, "-ngl", 99, "-t", 4, "-lv", 5]
+
+
 def test_train_split_and_checksum(tmp_path, monkeypatch):
     train = b"train corpus"
     monkeypatch.setattr(recipe, "TRAIN_SHA", hashlib.sha256(train).hexdigest())
@@ -138,6 +144,7 @@ def test_matrix_completion_independent_of_announced_chunks(tmp_path):
     done = f"\nsave_imatrix: stored collected data after 128 chunks in {matrix}"
     record, complete = recipe.verify_matrix(row, announce, matrix)
     assert not complete
+    assert record["save_events"] == []
     assert record["nominal_token_positions"] == 65536
     record, complete = recipe.verify_matrix(row, announce + done, matrix)
     assert complete and record["recorded_chunks"] == 128
