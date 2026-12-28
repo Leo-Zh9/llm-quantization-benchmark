@@ -209,6 +209,11 @@ def require_build(log):
 def selected_gpu():
     if os.environ.get("CUDA_VISIBLE_DEVICES") != "0":
         raise ValueError("set CUDA_VISIBLE_DEVICES=0 for the single-GPU preflight")
+    from . import gpu_probe
+    if gpu_probe.enabled():
+        row = gpu_probe.selected()
+        os.environ["CUDA_VISIBLE_DEVICES"] = row["uuid"]
+        return {**row, "cuda_visible_devices_requested": "0", "cuda_visible_devices": row["uuid"]}
     result = subprocess.run(["nvidia-smi", "-i", "0",
                              "--query-gpu=index,uuid,pci.bus_id,name,memory.total,driver_version",
                              "--format=csv,noheader,nounits"], check=True,

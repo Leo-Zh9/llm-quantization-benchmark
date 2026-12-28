@@ -130,9 +130,13 @@ def binary_evidence():
 def verify_environment(gpu, binaries):
     require(os.environ.get("CUDA_VISIBLE_DEVICES") == gpu["uuid"] and not llama.CPU,
             "selected GPU changed")
-    actual = subprocess.check_output(["nvidia-smi", "-i", "0",
-        "--query-gpu=uuid,pci.bus_id,name,memory.total,driver_version",
-        "--format=csv,noheader,nounits"], text=True, timeout=15).strip().split(",")
+    from . import gpu_probe
+    if gpu_probe.enabled():
+        actual = gpu_probe.actual_selected()
+    else:
+        actual = subprocess.check_output(["nvidia-smi", "-i", "0",
+            "--query-gpu=uuid,pci.bus_id,name,memory.total,driver_version",
+            "--format=csv,noheader,nounits"], text=True, timeout=15).strip().split(",")
     require([p.strip() for p in actual] == [gpu["uuid"], gpu["pci_bus_id"], "Tesla T4",
             str(gpu["vram_mib"]), gpu["driver"]], "physical GPU identity changed")
     require(binary_evidence() == binaries, "binary evidence changed")

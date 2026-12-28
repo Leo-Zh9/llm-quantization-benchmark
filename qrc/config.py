@@ -31,6 +31,11 @@ def llama_build() -> str:
 def gpu() -> dict:
     if os.environ.get("QRC_DEVICE") == "cpu":
         return {"name": "CPU", "vram_mib": 0, "driver": "", "slug": "cpu"}
+    from . import gpu_probe
+    if gpu_probe.enabled():
+        row = gpu_probe.selected()
+        return {"name": row["name"], "vram_mib": row["vram_mib"],
+                "driver": row["driver"], "slug": slug(row["name"])}
     out = subprocess.run(
         ["nvidia-smi", "--query-gpu=name,memory.total,driver_version", "--format=csv,noheader,nounits"],
         capture_output=True, text=True,

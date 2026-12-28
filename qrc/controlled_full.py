@@ -192,9 +192,13 @@ def verify_environment(manifest):
     gpu = manifest["gpu"]
     require(gpu["name"] == "Tesla T4" and gpu["physical_index"] == 0
             and os.environ.get("CUDA_VISIBLE_DEVICES") == gpu["uuid"], "selected GPU differs")
-    actual = subprocess.check_output(["nvidia-smi", "-i", "0",
-        "--query-gpu=uuid,pci.bus_id,name,memory.total,driver_version",
-        "--format=csv,noheader,nounits"], text=True, timeout=15).strip().split(",")
+    from . import gpu_probe
+    if gpu_probe.enabled():
+        actual = gpu_probe.actual_selected()
+    else:
+        actual = subprocess.check_output(["nvidia-smi", "-i", "0",
+            "--query-gpu=uuid,pci.bus_id,name,memory.total,driver_version",
+            "--format=csv,noheader,nounits"], text=True, timeout=15).strip().split(",")
     require([part.strip() for part in actual] == [gpu["uuid"], gpu["pci_bus_id"],
             gpu["name"], str(gpu["vram_mib"]), gpu["driver"]], "physical GPU identity changed")
     require(smoke.config.llama_build() == recipe.BUILD, "task server build changed")

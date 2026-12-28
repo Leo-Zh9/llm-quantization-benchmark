@@ -91,9 +91,13 @@ def validate_generation(root):
     device = manifest["gpu"]
     require(device["physical_index"] == 0 and os.environ.get("CUDA_VISIBLE_DEVICES") == device["uuid"]
             and device["cuda_visible_devices"] == device["uuid"], "generation GPU selection changed")
-    selected = subprocess.check_output(["nvidia-smi", "-i", "0",
-        "--query-gpu=uuid,pci.bus_id,name,memory.total,driver_version",
-        "--format=csv,noheader,nounits"], text=True, timeout=15).strip().split(",")
+    from . import gpu_probe
+    if gpu_probe.enabled():
+        selected = gpu_probe.actual_selected()
+    else:
+        selected = subprocess.check_output(["nvidia-smi", "-i", "0",
+            "--query-gpu=uuid,pci.bus_id,name,memory.total,driver_version",
+            "--format=csv,noheader,nounits"], text=True, timeout=15).strip().split(",")
     require([part.strip() for part in selected] == [device["uuid"], device["pci_bus_id"], device["name"],
             str(device["vram_mib"]), device["driver"]], "physical GPU identity differs")
     require(set(manifest["tools"]) == {"llama-server", "llama-imatrix", "llama-quantize"},
