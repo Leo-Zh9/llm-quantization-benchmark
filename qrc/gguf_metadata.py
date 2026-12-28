@@ -13,7 +13,7 @@ from .config import load_model
 SIZES={0:1,1:1,2:2,3:2,4:4,5:4,6:4,7:1,10:8,11:8,12:8}
 FORMATS={0:"B",1:"b",2:"H",3:"h",4:"I",5:"i",6:"f",7:"?",10:"Q",11:"q",12:"d"}
 # llama.cpp b13350 GGML_QUANT_SIZES, only the types used in the inspected ladders.
-BLOCKS={0:("F32",1,4),8:("Q8_0",32,34),12:("Q4_K",256,144),13:("Q5_K",256,176),14:("Q6_K",256,210),23:("IQ4_XS",256,136)}
+BLOCKS={0:("F32",1,4),1:("F16",1,2),30:("BF16",1,2),8:("Q8_0",32,34),12:("Q4_K",256,144),13:("Q5_K",256,176),14:("Q6_K",256,210),23:("IQ4_XS",256,136)}
 PREFIX_BYTES=16*1024*1024
 
 
@@ -35,7 +35,7 @@ def inspect(data):
         if not keep: skip(n);return None
         start=pos;skip(n)
         return data[start:pos].decode("utf-8")
-    def value(kind,keep=False):
+    def value(kind,keep=False,keep_array=False):
         if kind in SIZES:
             if keep:return read(FORMATS[kind])
             skip(SIZES[kind]);return None
@@ -44,6 +44,9 @@ def inspect(data):
             item=read("I");count=read("Q")
             if item in SIZES:skip(count*SIZES[item])
             elif item==8:
+                if keep_array:
+                    if count>100000: raise ValueError("unreasonable string array count")
+                    return [string() for _ in range(count)]
                 for _ in range(count):string(False)
             else:raise ValueError("unsupported array type")
             return None
@@ -57,7 +60,7 @@ def inspect(data):
     meta={}
     for _ in range(n_kv):
         key=string();kind=read("I")
-        val=value(kind,key.startswith(("general.","quantize.")) or key.endswith((".block_count",".embedding_length")))
+        val=value(kind,key.startswith(("general.","quantize.","imatrix.")) or key.endswith((".block_count",".embedding_length")),key=="imatrix.datasets")
         if val is not None:meta[key]=val
     tensors=[]
     for _ in range(n_tensors):

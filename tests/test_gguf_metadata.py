@@ -30,3 +30,17 @@ def test_unknown_type_rejected():
 def test_truncated_prefix_rejected():
     with pytest.raises(ValueError,match="incomplete header"):
         summarize(fixture()[:28],128)
+
+def test_imatrix_dataset_and_chunk_metadata_retained():
+    def string(s):
+        s = s.encode()
+        return struct.pack("<Q", len(s)) + s
+    data = b"GGUF" + struct.pack("<IQQ", 3, 1, 3)
+    data += string("imatrix.datasets") + struct.pack("<IIQ", 9, 8, 1) + string("/tmp/wiki.train.raw")
+    data += string("imatrix.chunk_count") + struct.pack("<II", 4, 128)
+    data += string("imatrix.chunk_size") + struct.pack("<II", 4, 512)
+    data += string("weight") + struct.pack("<IQIQ", 1, 32, 0, 0)
+    data += b"\0" * (-len(data) % 32)
+    meta = summarize(data, len(data) + 128)["metadata"]
+    assert meta == {"imatrix.datasets": ["/tmp/wiki.train.raw"], "imatrix.chunk_count": 128,
+                    "imatrix.chunk_size": 512}
