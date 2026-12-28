@@ -1,0 +1,16 @@
+name: EXAONE 4.0 1.2B
+slug: exaone-4.0-1.2b
+repo: LGAI-EXAONE/EXAONE-4.0-1.2B-GGUF
+revision: 162446400ea4596377a3ce1d3ddffa32971af0a6
+released: 2025-07-15
+params: 1.2B dense
+license: EXAONE AI Model License Agreement 1.2 - NC
+reference: BF16
+server_args: [--reasoning, "off"]
+chat_template_kwargs: {enable_thinking: false}
+notes: "Official LG AI Research GGUFs. All four files share 333 tensor names and shapes, 1,279,391,520 stored parameters, the declared 65,536-token context and native JSON tool-call template. Non-thinking mode uses the embedded template without overrides. Calibration provenance is unverified. First preregistered prospective family; require native tools, long-context completion and full layer offload in GPU preflight before grading."
+quants:
+  BF16: EXAONE-4.0-1.2B-BF16.gguf
+  Q8_0: EXAONE-4.0-1.2B-Q8_0.gguf
+  Q5_K_M: EXAONE-4.0-1.2B-Q5_K_M.gguf
+  Q4_K_M: EXAONE-4.0-1.2B-Q4_K_M.gguf

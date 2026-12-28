@@ -1,0 +1,16 @@
+name: Nemotron 3 Nano 4B
+slug: nemotron-3-nano-4b
+repo: unsloth/NVIDIA-Nemotron-3-Nano-4B-GGUF
+revision: 8e81be55c5aa3d63bb82b6ceec62d50805d9e1bb
+released: 2026-03-16
+params: 4B hybrid dense
+license: NVIDIA Nemotron Open Model License
+reference: BF16
+server_args: [--reasoning, "off"]
+chat_template_kwargs: {enable_thinking: false}
+notes: "Unsloth GGUF conversion of NVIDIA-Nemotron-3-Nano-4B-BF16. All four files share 263 tensor names and shapes, 3,973,556,832 stored parameters, the declared 1,048,576-token context and native XML tool-call template. Quantized headers name an importance matrix; actual calibration is unverified. The pinned runtime recognizes the native tool format in source. Second preregistered prospective family; require native tools, long-context completion and full layer offload in GPU preflight before grading."
+quants:
+  BF16: NVIDIA-Nemotron-3-Nano-4B-BF16.gguf
+  Q8_0: NVIDIA-Nemotron-3-Nano-4B-Q8_0.gguf
+  Q5_K_M: NVIDIA-Nemotron-3-Nano-4B-Q5_K_M.gguf
+  Q4_K_M: NVIDIA-Nemotron-3-Nano-4B-Q4_K_M.gguf
