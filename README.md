@@ -22,7 +22,7 @@ Recommended quant per VRAM budget: the smallest file within 1 point of the best 
 
 ## What I measure
 
-For every quant:
+For every quant in the published six-suite ladders:
 
 | Column | How |
 |---|---|
@@ -42,9 +42,9 @@ Ground rules:
 
 - Greedy decoding, thinking off, same prompts for every quant. Thinking mode would be more accurate but makes a full ladder take days instead of hours.
 - The reference is the uploader's BF16 GGUF converted to F16 for T4 compatibility. It is a 16-bit reference, not FP32 or an independently verified lossless conversion; the source label remains BF16. Quantization comparisons are against that converted reference.
-- Quants come from one uploader per model (named on the model page), as people actually download them. I don't requantize.
+- Published ladders use quants from one uploader per model (named on the model page), as people actually download them. The separate controlled recipe study compares matched layouts with and without calibration.
 - The six subsets and their item IDs are frozen in `data/` with a fixed seed. New runs record SHA-256 for each subset, the pinned Wikitext corpus and request/scoring source files; task server settings are also saved. The audit rejects differing fingerprints or settings within a ladder.
-- [Scoring sensitivity](reports/scoring-sensitivity.md) checks the effect of exact retrieval and alternative math/tool parsing. Earlier archives retain only response suffixes; later runs preserve complete normalized responses.
+- [Scoring sensitivity](reports/scoring-sensitivity.md) checks the effect of exact retrieval and alternative math/tool parsing. Older public response files contain either suffixes or complete normalized responses. The newer public score-only files contain neither.
 - Small differences are descriptive, not a statistical significance test. The one-point tie rule is a practical heuristic, not a confidence interval.
 
 ## Hardware
@@ -53,9 +53,14 @@ Everything runs in a Kaggle notebook on an NVIDIA T4 (16 GB, the same Turing gen
 
 ## Further experiments
 
-The [V1 cross-model comparison](reports/comparing-models.md) covers 24 configurations and 12,384 pinned serial task outcomes. The [Qwen 2B vs 4B comparison](reports/qwen-size-comparison.md) adds 6,192 audited outcomes: Q4_K_M has a larger effect on this 2B checkpoint than the 4B. The [Gemma E2B vs E4B comparison](reports/gemma-size-comparison.md) adds 2,064 outcomes; both checkpoints retain most Q4_K_M accuracy. The [first predictive experiment](reports/divergence-prediction-exploration.md) tests normalized logit divergence against a format-only baseline on the four development checkpoints. Neither normalized divergence metric improves aggregate prediction there. An [item-level loss experiment](reports/item-loss-prediction.md) tests reference consensus as a difficulty signal. The [uncertainty analysis](reports/item-risk-uncertainty.md) and [precision trajectories](reports/item-trajectories.md) examine the six audited serial checkpoints. The [independent-family test plan](reports/independent-family-test.md) freezes the training set and predictors before the Granite run. [Related work](reports/related-work.md) places these experiments alongside prior quantization studies and defines their scope. The [generation-length analysis](reports/generation-length.md) examines why the most compressed Qwen variants run longer on these tasks despite higher token throughput.
+The six pinned serial ladders contain 20,640 outcomes across 40 configurations: the [V1 cross-model comparison](reports/comparing-models.md), [Qwen size comparison](reports/qwen-size-comparison.md) and [Gemma size comparison](reports/gemma-size-comparison.md). The [recommendation-stability analysis](reports/recommendation-stability.md) tests how often the table's file-size and retention rule changes under item resampling. These earlier results include public per-item response files under `results/`.
 
-The [score-only research dataset](scores/README.md) adds 14,448 independently audited outcomes from Qwen 0.8B, Granite 4.0 H Micro, LFM2.5 1.2B, Granite 4.0 H 1B and MiniCPM5 1B. Together with the six pinned serial checkpoints above, it brings the comparable dataset to 35,088 outcomes across 68 configurations. The additional results are separate from the recommendation tables: all pass/fail outcomes and aggregate metrics are available, but generated answers remain in the private audit archives. The [size comparison across families](reports/size-across-families.md) reproduces the Granite reversal, the three Qwen sizes and frozen independent-family prediction tests from public outcomes. The [MiniCPM5 1B results](reports/minicpm5-1b.md) show a sharp loss at Q4_K_M despite Q5_K_M retaining most accuracy and decoding faster on the measured T4. A [third retrospective test of the frozen predictors](reports/minicpm-prediction.md) finds a small additional KL signal but severe underprediction of MiniCPM Q4 loss.
+The [score-only research dataset](scores/README.md) adds 14,448 audited outcomes across 28 configurations: Qwen 0.8B, Granite 4.0 H Micro, LFM2.5 1.2B, Granite 4.0 H 1B and MiniCPM5 1B. That brings the comparable six-suite dataset to **35,088 outcomes across 68 configurations** (11 checkpoints), excluding the historical concurrent Qwen ladder. The newer releases contain exact pass/fail outcomes and aggregate metrics; their generated answers stay in private audit archives. Public scores can reproduce the paired statistics, not independently regrade the answers. The score-only results are separate from the recommendation table above.
+
+- **Prediction:** [Divergence](reports/divergence-prediction-exploration.md), [item loss](reports/item-loss-prediction.md), [uncertainty](reports/item-risk-uncertainty.md) and [precision trajectories](reports/item-trajectories.md) study the six development checkpoints. The [independent-family protocol](reports/independent-family-test.md) freezes the predictors before the Granite run. [Size comparisons across families](reports/size-across-families.md) and [MiniCPM predictor test](reports/minicpm-prediction.md) examine the later checkpoints. The [tail-excess protocol](reports/tail-excess-protocol.md) records a negative development result and a prospective test plan.
+- **Choosing a quant:** [Retention decomposition](reports/score-retention-analysis.md) shows where lost passes and recovered misses cancel out. [Workload priorities](reports/workload-priority-choice.md) compares absolute task accuracy under illustrative weights and measured buffer budgets. The [MiniCPM5 results](reports/minicpm5-1b.md) show a sharp Q4 loss while Q5 decodes faster on the measured T4.
+- **Other measurements:** [Generation length](reports/generation-length.md) explains why higher token throughput need not shorten task completion. [Related work](reports/related-work.md) defines the scope of these experiments.
+- **In progress:** the [controlled recipe study](reports/controlled-recipe-plan.md) passed compatibility checks but has not produced graded results. The coding-isolation diagnostic failed closed. The [separate five-suite protocol](reports/noncoding-cohort-protocol.md) excludes coding entirely; its [controlled Qwen3.5 2B](reports/controlled-noncoding-runner.md) and [Qwen3 1.7B](reports/qwen3-1.7b-noncoding-runner.md) runners are implemented; neither has completed a graded run. Their scores will not be mixed with the six-suite dataset or predictors.
 
 Models excluded from the current comparison:
 
@@ -67,15 +72,17 @@ These are compatibility exclusions, not zero task scores or quantization failure
 
 ## Adding a model
 
+The steps below describe the original six-suite harness. New coding evaluations require a verified isolation gate before any generated code execution; until then, stop at compatibility checks. The [five-suite protocol](reports/noncoding-cohort-protocol.md) uses separate runners without coding; do not substitute the original runner for them.
+
 1. Add `models/<slug>.yaml`: the Hugging Face repo, the full-precision file as `reference`, and the quant files to grade.
-2. Commit and push it, then run [`kaggle/run.ipynb`](kaggle/run.ipynb) on Kaggle with `MODEL = "<slug>"` (Save Version → Save & Run All, GPU T4 ×2, internet on). A 4B model takes about three hours. For a new architecture, set `SMOKE = True` first to check speed, VRAM, tool calls and all 36 long-context cases on the reference; reset it to `False` for the full ladder.
-3. Download `results.zip` from the notebook's output and run:
+2. Commit and push it, then run [`kaggle/run.ipynb`](kaggle/run.ipynb) on Kaggle with `MODEL = "<slug>"` (Save Version → Save & Run All, GPU T4 ×2, internet on). Keep `SMOKE = True` to check compatibility, speed, VRAM, tool calls and all 36 long-context cases on the reference. Set it to `False` for a full six-suite ladder only after the runner uses the verified coding-isolation implementation and the full run is authorized. The five-suite study uses its own runners.
+3. Only after an authorized, isolation-verified full six-suite run completes, download `results.zip` privately and audit it locally:
 
 ```
 python -m qrc ingest results.zip
 ```
 
-That first audits the complete model ladder against the frozen inputs, then unpacks the results and regenerates this README, `reports/<slug>.md` and `results/summary.csv`.
+That first audits the complete model ladder against the frozen inputs, then unpacks the results and regenerates this README, `reports/<slug>.md` and `results/summary.csv` locally. The newer score-only publication format is separate; do not publish raw output archives.
 
 To check an existing run without a GPU: `python -m qrc audit <slug>` (add `--full-offload` to require both VRAM contexts and the speed benchmark to fit). It checks item IDs, aggregate scores, request errors, KL chunks, build/GPU consistency and speed records. A limited smoke run never produces a results archive.
 
@@ -87,8 +94,9 @@ To measure speed on your own GPU instead: `python -m qrc speed <slug>` adds a co
 models/       one YAML per model
 qrc/          harness: llama.cpp wrappers, task suites, report generator
 data/         frozen benchmark subsets
-results/      raw JSON per quant, per-item outcomes, summary.csv
-reports/      generated per-model pages
+results/      earlier response/outcome JSON and summary.csv
+scores/       newer audited numeric-only outcomes and manifest
+reports/      per-model pages and research reports
 kaggle/       notebook that runs the whole thing on a free T4
 ```
 
@@ -96,7 +104,7 @@ Benchmarks: HumanEval (MIT), GSM8K (MIT), BIG-Bench Hard (MIT), IFEval (Apache-2
 
 ## Comparing models
 
-Each row recommends a quantization of one model, not the best model overall. Raw scores are percentages correct on the same frozen items. Retention is quant accuracy divided by its own 16-bit reference accuracy; a weak model that retains 100% can still be worse than a stronger model that retains 95%. The CSV includes equal-weight six-suite macro accuracy and its percentage-point delta from the reference. Overall retention is undefined if any reference suite has zero accuracy. KLD, top-1 agreement and perplexity use the model's own tokenizer and logits and are only directly interpreted within its quant ladder. The pinned [llama-perplexity implementation](https://github.com/ggml-org/llama.cpp/blob/b13350/tools/perplexity/perplexity.cpp#L79-L107) stores baseline log probabilities in a 16-bit encoding with clipped low logits; the KL sum also [omits very low-probability terms](https://github.com/ggml-org/llama.cpp/blob/b13350/tools/perplexity/perplexity.cpp#L207-L234). The raw JSON's `ppl_ratio` uses this stored baseline, not the independently printed reference PPL. See the [Gemma example](models/gemma-tool-compatibility.md#perplexity) for a case where the distinction matters.
+Each row recommends a quantization of one model, not the best model overall. Raw scores are percentages correct on the same frozen items. Retention is quant accuracy divided by its own 16-bit reference accuracy; a weak model that retains 100% can still be worse than a stronger model that retains 95%. The CSV includes equal-weight six-suite macro accuracy and its percentage-point delta from the reference. The original recommendation table uses the mean of per-suite retention ratios; overall retention is undefined if any reference suite has zero accuracy. Newer score-only reports instead divide macro accuracy by reference macro accuracy. KLD, top-1 agreement and perplexity use the model's own tokenizer and logits and are only directly interpreted within its quant ladder. The pinned [llama-perplexity implementation](https://github.com/ggml-org/llama.cpp/blob/b13350/tools/perplexity/perplexity.cpp#L79-L107) stores baseline log probabilities in a 16-bit encoding with clipped low logits; the KL sum also [omits very low-probability terms](https://github.com/ggml-org/llama.cpp/blob/b13350/tools/perplexity/perplexity.cpp#L207-L234). The raw JSON's `ppl_ratio` uses this stored baseline, not the independently printed reference PPL. See the [Gemma example](models/gemma-tool-compatibility.md#perplexity) for a case where the distinction matters.
 
 Long-context tiers are approximate token lengths, built from identical text at fixed character offsets; tokenizers differ. Actual prompt lengths are saved per item. Do not interpret the nominal tiers as identical token counts across families. Long-context requests now run one at a time in the shared 32k KV pool.
 
