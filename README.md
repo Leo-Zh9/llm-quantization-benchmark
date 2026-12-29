@@ -20,6 +20,8 @@ The comparable six-suite dataset has 35,088 graded outcomes across 68 configurat
 
 These come from one greedy run per quant with thinking off, measured on a Tesla T4. They are not significance tests across models.
 
+Five-suite results without coding are kept separate from this dataset: [Qwen3 1.7B](reports/qwen3-1.7b-noncoding.md), [EXAONE 4.0 1.2B](reports/exaone4-1.2b-noncoding.md) and a [controlled Qwen3.5-2B calibration study](reports/qwen3.5-2b-controlled-noncoding.md). In that study the calibration contrasts were +3.28 and +0.67 points of macro accuracy, and both 95% intervals include zero.
+
 ## Reproduce
 
 These commands read committed results. They run no model and need no GPU:
@@ -72,7 +74,7 @@ Ground rules:
 
 - Greedy decoding, thinking off, same prompts for every quant. Thinking mode would be more accurate but makes a full ladder take days instead of hours.
 - The reference is the uploader's BF16 GGUF converted to F16 for T4 compatibility. It is a 16-bit reference, not FP32 or an independently verified lossless conversion; the source label remains BF16. Quantization comparisons are against that converted reference.
-- Published ladders use quants from one uploader per model (named on the model page), as people actually download them. The separate controlled recipe study compares matched layouts with and without calibration.
+- Published ladders use quants from one uploader per model (named on the model page), as people actually download them. The separate [controlled Qwen3.5-2B study](reports/qwen3.5-2b-controlled-noncoding.md) compares matched layouts with and without calibration.
 - The six subsets and their item IDs are frozen in `data/` with a fixed seed. New runs record SHA-256 for each subset, the pinned Wikitext corpus and request/scoring source files; task server settings are also saved. The audit rejects differing fingerprints or settings within a ladder.
 - [Scoring sensitivity](reports/scoring-sensitivity.md) checks the effect of exact retrieval and alternative math/tool parsing. Older public response files contain either suffixes or complete normalized responses. The newer public score-only files contain neither.
 - Small differences are descriptive, not a statistical significance test. The one-point tie rule is a practical heuristic, not a confidence interval.
