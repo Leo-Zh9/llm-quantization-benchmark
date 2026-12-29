@@ -21,9 +21,11 @@ from pathlib import Path
 CONTROLLED = "qwen3.5-2b-controlled-noncoding-v1"
 QWEN = "qwen3-1.7b-noncoding-v1"
 EXAONE = "exaone4-1.2b-noncoding-v1"
+NEMOTRON = "nemotron-3-nano-4b-noncoding-v1"
 ROLES = {CONTROLLED: ("reference", "k-none", "k-cal", "iq-none", "iq-cal", "reference-repeat"),
          QWEN: ("BF16", "Q8_0", "Q5_K_M", "Q4_K_M"),
-         EXAONE: ("BF16", "Q8_0", "Q5_K_M", "Q4_K_M")}
+         EXAONE: ("BF16", "Q8_0", "Q5_K_M", "Q4_K_M"),
+         NEMOTRON: ("BF16", "Q8_0", "Q5_K_M", "Q4_K_M")}
 SUITES = ("math", "reasoning", "longctx", "tools", "instruct")
 COUNTS = (120, 120, 36, 80, 80)
 N = sum(COUNTS)
@@ -44,10 +46,12 @@ SCORERS = {"suites.py": "6559bdf7283e680e16654b6a4932e90a8f1965ed32c23e30e586762
            "client.py": "054b273c4ef6df3874303647d7c299f96dd54152499f6a12183af455223c0041"}
 COMPATIBILITY = {CONTROLLED: (417677, "d3e2281793c06cafcefc5b4b7bc0096dcfd9fd749ace0fc7717a7c3d17cdd90a"),
                  QWEN: (17530, "0bf70947907f30c617fac59eda64230b91f530c007f4344ba7066f8d9381d9b5"),
-                 EXAONE: (3083, "61b341c6fc52eef67b566b34d1a3a1e52a4c8f6df5eacfd48e25dc1b9388f083")}
+                 EXAONE: (3083, "61b341c6fc52eef67b566b34d1a3a1e52a4c8f6df5eacfd48e25dc1b9388f083"),
+                 NEMOTRON: (3085, "6007c4ea769650569629317b4ab5ffcdd11b3dc1eb080895b1bcac63b0676deb")}
 REVISIONS = {CONTROLLED: "f6d5376be1edb4d416d56da11e5397a961aca8ae",
              QWEN: "d7f544eead698dbd1f15126ef60b45a1e1933222",
-             EXAONE: "162446400ea4596377a3ce1d3ddffa32971af0a6"}
+             EXAONE: "162446400ea4596377a3ce1d3ddffa32971af0a6",
+             NEMOTRON: "8e81be55c5aa3d63bb82b6ceec62d50805d9e1bb"}
 QWEN_PINS = (
     (3447349568, "3412cc86f04dd7b49cb5fe05249690a95d643ee0f1f980cd5e777a8f40eb37f9"),
     (1834426944, "0becaa825564295d82e9af4d008bca5f8b7f5f73bf1c6a0b58f7c53ef26b47fd"),
@@ -63,6 +67,20 @@ EXAONE_PINS = (
 EXAONE_REFERENCE = (2563254720, "e2c36b923a77e0d39cd7b6c3da7a2e0b6738de5710be38995bde537dcc4428b0")
 EXAONE_REPO = "LGAI-EXAONE/EXAONE-4.0-1.2B-GGUF"
 EXAONE_LICENSE = "EXAONE AI Model License Agreement 1.2 - NC"
+NEMOTRON_PINS = (
+    (7957647392, "d830bc715fe0f307c8cc70f2e28b60541ce7533bb84b68306148439230c13cf2"),
+    (4233679008, "81d4c5931c42f34789267445139dbdb196073760b99e11fbc7067fa2d2d7d629"),
+    (3159586464, "6632af17955edf5b33fbe4a3aaa8764bd0fd867b9c4ff666fbe5eaf6713e6d4c"),
+    (2900295712, "e515c9ceb10ae503db22a201fade92167f757510d1247a65987f8b6ae9e296e7"),
+)
+NEMOTRON_REFERENCE = (7957652256, "203196b90537942aee19c4d5e5b0d0820dad6311cd249add494e969b6b800db5")
+NEMOTRON_REPO = "unsloth/NVIDIA-Nemotron-3-Nano-4B-GGUF"
+NEMOTRON_LICENSE = "NVIDIA Nemotron Open Model License"
+NEMOTRON_BINARIES = {
+    "llama-server": "9ff475f0c128634f9bed3eabeb862cb6541557dc67f72901d11e3b5b7fa4c4e9",
+    "llama-quantize": "ebfc4b062591e566ec3f9e65adc0786e2638b0fbb78fda54707aa1ca62af0837",
+    "llama-bench": "54829d4542bddd8bb6b6636b3086c8b511236138c876e9e89f610f147f019386",
+}
 CONTROLLED_SOURCE = (3775709216, "dc11be2ca4519954a3e4b013ef59497b5522209987d67891851113eda89619f1")
 CONTROLLED_REFERENCE = (3775715232, "f35ef1206b83460c1f47de89bbe80f2733b77d05f6d9f23f8c06a37f114d266e")
 CONTROLLED_LAYOUTS = {
@@ -136,7 +154,7 @@ def protocol(cohort, source_commit, source_tree):
     result = {"schema_version": 1, "cohort": cohort, "source_commit": source_commit, "source_tree": source_tree,
             "protocol_commit": PROTOCOL_COMMIT, "protocol_tree": PROTOCOL_TREE, "build": BUILD,
             "model_repo": {CONTROLLED: "unsloth/Qwen3.5-2B-GGUF", QWEN: "unsloth/Qwen3-1.7B-GGUF",
-                           EXAONE: EXAONE_REPO}[cohort],
+                           EXAONE: EXAONE_REPO, NEMOTRON: NEMOTRON_REPO}[cohort],
             "model_revision": REVISIONS[cohort],
             "compatibility": {"bytes": COMPATIBILITY[cohort][0], "sha256": COMPATIBILITY[cohort][1]},
             "inputs": dict(INPUTS), "scorers": dict(SCORERS), "included_suites": list(range(1, 6)),
@@ -149,8 +167,8 @@ def protocol(cohort, source_commit, source_tree):
             "kl_chunks": 40 if cohort == QWEN else None,
             "kl_full_offload_attested": False if cohort == QWEN else None,
             "throughput_full_offload_requested": True}
-    if cohort == EXAONE:
-        result["model_license"] = EXAONE_LICENSE
+    if cohort in (EXAONE, NEMOTRON):
+        result["model_license"] = {EXAONE: EXAONE_LICENSE, NEMOTRON: NEMOTRON_LICENSE}[cohort]
     return result
 
 
@@ -170,6 +188,8 @@ def validate_provenance(cohort, p):
         bins += ("llama-perplexity",)
     keys(p["binaries"], bins)
     require(all(digest(x) for x in p["binaries"].values()), "invalid binary pins")
+    if cohort == NEMOTRON:
+        require(p["binaries"] == NEMOTRON_BINARIES, "Nemotron executable pins differ")
     require(type(p["roles"]) is list and len(p["roles"]) == len(ROLES[cohort]), "incomplete role provenance")
     for i, role in enumerate(p["roles"]):
         repeated = cohort == CONTROLLED and i == 5
@@ -184,7 +204,7 @@ def validate_provenance(cohort, p):
                 expected += ["kl"]
         keys(role, expected)
         file_pin(role["artifact"])
-        layers = {CONTROLLED: 25, QWEN: 29, EXAONE: 31}[cohort]
+        layers = {CONTROLLED: 25, QWEN: 29, EXAONE: 31, NEMOTRON: 43}[cohort]
         require(integer(role["role_id"], i, i) and integer(role["task_layers"], layers, layers)
                 and integer(role["native_json"], 0, 80),
                 "invalid task attestation")
@@ -217,6 +237,13 @@ def validate_provenance(cohort, p):
                         and number(kl["kld_mean"], 0, kl["kld_max"])
                         and number(kl["kld_p99"], 0, kl["kld_max"])
                         and number(kl["same_top_p"], 0, 100), "invalid KL metrics")
+        elif cohort == NEMOTRON:
+            pin = role["source_artifact"]
+            file_pin(pin)
+            expected_local = NEMOTRON_REFERENCE if i == 0 else NEMOTRON_PINS[i]
+            require((pin["bytes"], pin["sha256"]) == NEMOTRON_PINS[i]
+                    and (role["artifact"]["bytes"], role["artifact"]["sha256"]) == expected_local,
+                    "Nemotron model or converted reference differs")
         else:
             pin = role["source_artifact"]
             file_pin(pin)
@@ -224,10 +251,11 @@ def validate_provenance(cohort, p):
             require((pin["bytes"], pin["sha256"]) == EXAONE_PINS[i]
                     and (role["artifact"]["bytes"], role["artifact"]["sha256"]) == expected_local,
                     "EXAONE model or converted reference differs")
+
     if cohort == QWEN:
         file_pin(p["reference_logits"])
         require(all(r["native_json"] > 0 for r in p["roles"]), "native compatibility missing")
-    elif cohort == EXAONE:
+    elif cohort in (EXAONE, NEMOTRON):
         require(all(r["native_json"] > 0 for r in p["roles"]), "native compatibility missing")
     else:
         a, b = p["roles"][0], p["roles"][5]
