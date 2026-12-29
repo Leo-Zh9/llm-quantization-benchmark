@@ -1,0 +1,16 @@
+name: K2-Horizon 0.9B
+slug: k2-horizon-0.9b
+repo: IFM/K2-Horizon-0.9B-GGUF
+revision: 8935f25e917bdae94fb0878ca73811cf5503ffd1
+released: 2026-09-03
+params: 0.9B dense (1.1B including embeddings and output)
+license: Apache-2.0
+reference: BF16
+server_args: [--reasoning, "off"]
+chat_template_kwargs: {enable_thinking: false}
+notes: "Official IFM GGUFs of the 0.9B-class dense model. The publisher's artifact filenames use 1B, reflecting the 1.1B stored parameters with embeddings/output. All four bounded headers share 255 tensor names and shapes, 1,078,285,824 stored parameters, 131,072 declared context and the embedded native XML tool-call template. Pinned llama.cpp recognizes the architecture and native template family, but actual T4 compatibility is unverified. Do not grade until the strict noncoding compatibility prerequisite passes."
+quants:
+  BF16: K2-Horizon-1B-BF16.gguf
+  Q8_0: K2-Horizon-1B-Q8_0.gguf
+  Q5_K_M: K2-Horizon-1B-Q5_K_M.gguf
+  Q4_K_M: K2-Horizon-1B-Q4_K_M.gguf
