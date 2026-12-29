@@ -61,7 +61,7 @@ The [score-only research dataset](scores/README.md) adds 14,448 audited outcomes
 - **Choosing a quant:** [Retention decomposition](reports/score-retention-analysis.md) shows where lost passes and recovered misses cancel out. [Workload priorities](reports/workload-priority-choice.md) compares absolute task accuracy under illustrative weights and measured buffer budgets. The [MiniCPM5 results](reports/minicpm5-1b.md) show a sharp Q4 loss while Q5 decodes faster on the measured T4.
 - **Experiment design:** [Precision planning](reports/precision-planning.md) estimates how many paired items a finer per-suite comparison would need under illustrative discordance scenarios.
 - **Other measurements:** [Generation length](reports/generation-length.md) explains why higher token throughput need not shorten task completion. [Related work](reports/related-work.md) defines the scope of these experiments.
-- **In progress:** the [controlled recipe study](reports/controlled-recipe-plan.md) passed compatibility checks but has not produced graded results. The coding-isolation diagnostic failed closed. The [separate five-suite protocol](reports/noncoding-cohort-protocol.md) excludes coding entirely; its [controlled Qwen3.5 2B](reports/controlled-noncoding-runner.md) and [Qwen3 1.7B](reports/qwen3-1.7b-noncoding-runner.md) runners are implemented; neither has completed a graded run. Their scores will not be mixed with the six-suite dataset or predictors.
+- **Separate five-suite results:** [Qwen3 1.7B](reports/qwen3-1.7b-noncoding.md) completed 1,744 outcomes across four conditions under the [noncoding protocol](reports/noncoding-cohort-protocol.md). Its [score-only archive](noncoding-scores/README.md) is separate from the 35,088 six-suite outcomes and the frozen predictors. The coding-isolation diagnostic failed closed; no coding was executed in this cohort. The [controlled recipe study](reports/controlled-recipe-plan.md) passed compatibility checks and its [five-suite runner](reports/controlled-noncoding-runner.md) is implemented, but has not produced graded results.
 
 Models excluded from the current comparison:
 
@@ -96,7 +96,8 @@ models/       one YAML per model
 qrc/          harness: llama.cpp wrappers, task suites, report generator
 data/         frozen benchmark subsets
 results/      earlier response/outcome JSON and summary.csv
-scores/       newer audited numeric-only outcomes and manifest
+scores/       newer audited six-suite numeric-only outcomes and manifest
+noncoding-scores/  separate five-suite score-only archives
 reports/      per-model pages and research reports
 kaggle/       notebook that runs the whole thing on a free T4
 ```
