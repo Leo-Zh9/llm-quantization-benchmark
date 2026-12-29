@@ -29,6 +29,34 @@ SERVER_ARGS = ["--reasoning", "off"]
 TEMPLATE_KWARGS = {"enable_thinking": False}
 
 
+# Diagnostic only. The fixed enum never includes a path, exception or response.
+FAILURE_STAGES = ('WORKER_BOUND', 'WORKSPACE', 'SOURCE', 'RUNTIME', 'MODEL_CONFIG', 'FROZEN_INPUT', 'DEVICE_IDENTITY', 'BINARY_IDENTITY', 'SOURCE_METADATA', 'SOURCE_DOWNLOAD', 'SOURCE_HASH', 'SOURCE_HEADER', 'LAYOUT_METADATA', 'LAYOUT_HEADER', 'LAYOUT_DESCRIPTOR', 'REFERENCE_CONVERSION', 'REFERENCE_HEADER', 'REFERENCE_PAYLOAD', 'CALIBRATION_TRAIN', 'IMATRIX_EXECUTION', 'IMATRIX_HEADER', 'IMATRIX_COMPLETION', 'IMATRIX_OFFLOAD', 'MATRIX_COVERAGE', 'K_NONE_GENERATION', 'K_CAL_GENERATION', 'IQ_NONE_GENERATION', 'IQ_CAL_GENERATION', 'GENERATED_HEADER', 'CALIBRATED_LOG', 'GENERATED_PAYLOAD', 'PAIR_CONTRAST', 'GENERATION_FINAL_VERIFY', 'TASK_SERVER_STARTUP', 'TASK_OFFLOAD', 'NATIVE_TOOL_RESPONSE', 'NATIVE_TOOL_GATE', 'LONG_CONTEXT_RESPONSE', 'TASK_SERVER_CLOSE', 'VRAM_PROBE', 'VRAM_OFFLOAD', 'BENCHMARK', 'FINAL_VERIFY', 'RECEIPT')
+FAILURE_FILE = "compatibility-failure.enum"
+failure_stage = "WORKER_BOUND"
+
+
+def mark(stage):
+    global failure_stage
+    require(stage in FAILURE_STAGES, "invalid diagnostic stage")
+    failure_stage = stage
+
+
+def write_failure(workspace):
+    if (failure_stage not in FAILURE_STAGES or not workspace.is_absolute()
+            or workspace.parent != Path("/tmp") or not workspace.name.startswith("granite-compat-")):
+        return
+    fd = os.open(workspace, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    try:
+        info = os.fstat(fd)
+        if info.st_uid != os.getuid() or info.st_mode & 0o077:
+            return
+        with os.fdopen(os.open(FAILURE_FILE, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW,
+                              0o600, dir_fd=fd), "wb") as f:
+            f.write((failure_stage + "\n").encode("ascii"))
+    finally:
+        os.close(fd)
+
+
 def file_pin(path, deadline):
     require(path.is_absolute() and path.resolve(strict=True) == path, "artifact path differs")
     fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC)
@@ -94,13 +122,16 @@ def observed_layouts(root, source_header):
     for label,pin in cert.LAYOUTS.items():
         variant = pin["variant"]
         name = cert.SOURCE_FILE.replace("BF16",variant)
+        mark("LAYOUT_METADATA")
         metadata_pin(name,(pin["bytes"],pin["sha256"]))
         proxy = SimpleNamespace(repo=cert.REPO,revision=cert.REVISION,quants={variant:name})
+        mark("LAYOUT_HEADER")
         h = gguf_metadata.fetch_header(proxy,variant,model_metadata=True)
         check_header(h)
         recipe.require_shapes(source_header,h)
         require(h["file_bytes"] == pin["bytes"] and h["bits_per_parameter"] == pin["bits_per_parameter"],
                 "publisher layout differs")
+        mark("LAYOUT_DESCRIPTOR")
         # Match historical header projection for assignment/descriptor
         # evidence, while separately pinning the native template/context.
         projection = {**h,"metadata":{k:v for k,v in h["metadata"].items()
@@ -277,10 +308,14 @@ def generate(root,gpu,paths,deadline):
     # A fresh directory is required, with no artifact reuse.
     root.mkdir(mode=0o700,exist_ok=False)
     source=root/cert.SOURCE_FILE
+    mark("SOURCE_METADATA")
     metadata_pin(cert.SOURCE_FILE,cert.SOURCE)
+    mark("SOURCE_DOWNLOAD")
     downloaded=Path(hf_hub_download(cert.REPO,cert.SOURCE_FILE,revision=cert.REVISION,
                     local_dir=root,token=False,force_download=True))
+    mark("SOURCE_HASH")
     require(downloaded==source and file_pin(source,deadline)==cert.SOURCE,"pinned BF16 source differs")
+    mark("SOURCE_HEADER")
     source_header=header(source)
     require(set(source_header["parameters_by_type"])<={"BF16","F32"}
             and not any(k.startswith("quantize.imatrix.") for k in source_header["metadata"]),
@@ -288,7 +323,9 @@ def generate(root,gpu,paths,deadline):
     layouts=observed_layouts(root,source_header)
     reference=root/cert.FILES[0]
     quantize=paths["llama-quantize"]
+    mark("REFERENCE_CONVERSION")
     command(quantize,[source,reference,"F16",cert.THREADS],root/"reference.log",deadline,gpu,paths,1200)
+    mark("REFERENCE_HEADER")
     ref_header=header(reference)
     recipe.require_shapes(source_header,ref_header)
     require(set(ref_header["parameters_by_type"])<={"F16","F32"}
@@ -305,21 +342,28 @@ def generate(root,gpu,paths,deadline):
         artifacts[role]={"artifact":cert.pin(p1),"packed_sha256":recipe.packed_sha(hashed),
                          "bits_per_parameter":h["bits_per_parameter"]}
         payloads[role]=hashed
+    mark("REFERENCE_PAYLOAD")
     describe("reference",reference,ref_header)
     ref_pin=artifacts["reference"]["artifact"]
+    mark("CALIBRATION_TRAIN")
     train=root/"wiki.train.raw"
     recipe.calibration_text(train,io.BytesIO(data.get(data.SOURCES["wikitext"])))
     require(file_pin(train,deadline)==cert.TRAIN,"calibration train bytes differ")
     matrix=root/"calibration.gguf"
     imatrix=paths["llama-imatrix"]
     args=recipe.imatrix_args(imatrix,reference,train,matrix)[1:]
+    mark("IMATRIX_EXECUTION")
     log=command(imatrix,args,root/"imatrix.log",deadline,gpu,paths,2400)
+    mark("IMATRIX_HEADER")
     matrix_header=recipe.local_header(matrix)
+    mark("IMATRIX_COMPLETION")
     cal,complete=recipe.verify_matrix(matrix_header,log,matrix)
     require(complete and not cal["coverage_warnings"] and cal["recorded_chunks"]==cert.CHUNKS
             and cal["recorded_chunk_size"]==cert.CHUNK_SIZE,"matrix completion/coverage differs")
+    mark("IMATRIX_OFFLOAD")
     layers=attest(root/"imatrix.log")
     matrix_pin=file_pin(matrix,deadline)
+    mark("MATRIX_COVERAGE")
     logical,coverage=matrix_coverage(matrix,matrix_header,ref_header,layouts,deadline)
     for role,name in zip(cert.ROLES[1:],cert.FILES[1:]):
         label,mode=role.split("-")
@@ -333,22 +377,28 @@ def generate(root,gpu,paths,deadline):
             args += ["--imatrix",matrix]
         require(cert.pin(file_pin(reference,deadline))==ref_pin,"reference changed")
         path=root/name
+        mark({"k-none":"K_NONE_GENERATION","k-cal":"K_CAL_GENERATION","iq-none":"IQ_NONE_GENERATION","iq-cal":"IQ_CAL_GENERATION"}[role])
         log=command(quantize,args+[reference,path,layout["variant"],cert.THREADS],
                     root/(role+".log"),deadline,gpu,paths,2400)
+        mark("GENERATED_HEADER")
         h=header(path)
         recipe.verify_output(layouts[label],h,calibrated)
         if calibrated:
+            mark("CALIBRATED_LOG")
             require(not recipe.coverage_warnings(log),"reported calibration coverage gaps")
             loaded=re.findall(r"(?m)^load_imatrix: loaded (\d+) importance matrix entries from (.+) computed on (\d+) chunks$",log)
             require(loaded==[(str(logical["logical_entries"]),str(matrix),str(cert.CHUNKS))]
                     and h["metadata"]["quantize.imatrix.entries_count"]==logical["logical_entries"],
                     "quantizer logical entry count differs")
+        mark("GENERATED_PAYLOAD")
         describe(role,path,h)
+    mark("PAIR_CONTRAST")
     pair_counts={}
     for label,h in layouts.items():
         comparison=recipe.compare_payloads(h,payloads[label+"-none"],payloads[label+"-cal"])
         recipe.require_payload_contrast(comparison)
         pair_counts[label]=pair_record(comparison,coverage[label])
+    mark("GENERATION_FINAL_VERIFY")
     require(file_pin(source,deadline)==cert.SOURCE and file_pin(train,deadline)==cert.TRAIN
             and file_pin(matrix,deadline)==matrix_pin,"generation source/train/matrix changed")
     return artifacts,pair_counts,{"artifact":cert.pin(matrix_pin),"chunks":cal["recorded_chunks"],
@@ -363,8 +413,10 @@ def compatibility(role,path,root,items,deadline):
     with socket.socket(socket.AF_INET,socket.SOCK_STREAM) as probe:
         probe.setsockopt(socket.SOL_SOCKET,socket.SO_REUSEADDR,1)
         probe.bind(("127.0.0.1",llama.PORT))
+    mark("TASK_SERVER_STARTUP")
     with llama.server(path,log,ctx=32768,parallel=4,full_offload=True,
                       extra=[*SERVER_ARGS,"-lv","4"]):
+        mark("TASK_OFFLOAD")
         layers=attest(log)
         def dispatch(suite,fixtures,make):
             def one(item):
@@ -386,15 +438,19 @@ def compatibility(role,path,root,items,deadline):
                     "compatibility count/order differs")
             runtime.deadline_check(deadline)
             return rows
+        mark("NATIVE_TOOL_RESPONSE")
         tools=dispatch("tools",items[3],suites.tools_request)
+        mark("NATIVE_TOOL_GATE")
         native=evidence.native_json(tools)
         structured=sum(bool(r["tool_calls"]) for r in tools)
         match=any(r["correct"] for r in tools) if role=="reference" else None
         if role=="reference":
             require(native>0 and match is True,"reference native tool compatibility absent")
+            mark("LONG_CONTEXT_RESPONSE")
             longctx=len(dispatch("longctx",items[2],suites.longctx_request))
         else:
             longctx=0
+        mark("TASK_SERVER_CLOSE")
     return {"task_layers":layers,"tools_count":len(tools),"native_json":native,"structured":structured,
             "reference_correct_nonzero":match,"longctx_count":longctx}
 
@@ -403,13 +459,16 @@ def speed(path,root,gpu,paths,deadline):
     layers=[]
     for ctx in (8192,32768):
         verify_environment(gpu,paths,deadline)
+        mark("VRAM_PROBE")
         value=llama.measure_vram(path,root,ctx,SERVER_ARGS)
         require(value["fits"] is True and evidence.number(value["total_mib"],1,gpu["vram_mib"]),
                 "VRAM compatibility failed")
+        mark("VRAM_OFFLOAD")
         layers.append(attest(root/f"vram-{ctx}.log"))
     verify_environment(gpu,paths,deadline)
     timeout=min(600,int(deadline-time.monotonic()))
     require(timeout>0,"bench deadline")
+    mark("BENCHMARK")
     result=subprocess.run([str(paths["llama-bench"]),"-m",str(path),"-ngl","99","-fa","1",
                           "-p","512","-n","128","-r","3","-o","json"],
                           check=True,capture_output=True,timeout=timeout)
@@ -423,18 +482,25 @@ def speed(path,root,gpu,paths,deadline):
 def execute(workspace,commit,tree,minutes):
     require(cert.integer(minutes,90,105),"invalid smoke budget")
     deadline=time.monotonic()+minutes*60
+    mark("WORKSPACE")
     workspace=runtime.check_workspace(workspace)
     require(shutil.disk_usage(workspace).free>=cert.MIN_FREE_BYTES,"insufficient private storage")
+    mark("SOURCE")
     runtime.check_source(commit,tree)
+    mark("RUNTIME")
     require(os.environ.get("CUDA_VISIBLE_DEVICES")=="0" and gpu_probe.enabled()
             and runtime.TASK_CTX==32768 and runtime.TASK_SLOTS==4 and runtime.VRAM_CTX==(8192,32768)
             and (recipe.CHUNKS,recipe.CONTEXT,recipe.THREADS)==(cert.CHUNKS,cert.CHUNK_SIZE,cert.THREADS)
             and (recipe.TRAIN_BYTES,recipe.TRAIN_SHA)==cert.TRAIN,"runtime protocol differs")
+    mark("MODEL_CONFIG")
     model_config()
+    mark("FROZEN_INPUT")
     items=runtime.check_inputs()
+    mark("DEVICE_IDENTITY")
     gpu=recipe.selected_gpu()
     require(gpu["name"]=="Tesla T4" and gpu["physical_index"]==0
             and cert.integer(gpu["vram_mib"],14000,16384),"unexpected GPU")
+    mark("BINARY_IDENTITY")
     paths=binary_paths(deadline)
     verify_environment(gpu,paths,deadline)
     require(config.llama_build()==cert.BUILD,"server build differs")
@@ -456,12 +522,14 @@ def execute(workspace,commit,tree,minutes):
         require(cert.pin(file_pin(path,deadline))==row["artifact"],"artifact changed after speed")
         records.append(row)
     runtime.check_source(commit,tree)
+    mark("FINAL_VERIFY")
     require(runtime.check_inputs()==items,"frozen input changed")
     verify_environment(gpu,paths,deadline)
     for row,name in zip(records,cert.FILES):
         require(cert.pin(file_pin(root/name,deadline))==row["artifact"],"final model artifact changed")
     require(file_pin(root/cert.SOURCE_FILE,deadline)==cert.SOURCE and file_pin(root/"wiki.train.raw",deadline)==cert.TRAIN
             and cert.pin(file_pin(root/"calibration.gguf",deadline))==cal["artifact"],"final source/train/matrix changed")
+    mark("RECEIPT")
     doc={**cert.fixed(commit,tree),"gpu":{"name":"Tesla T4","physical_count":2,"physical_index":0,
         "vram_mib":gpu["vram_mib"],"driver":gpu["driver"],"same_device_verified":True},
         "calibration":cal,"pairs":pairs,"roles":records}
@@ -485,10 +553,14 @@ def main():
     if not a.generate_and_smoke:
         p.error("explicit compatibility-only gate required")
     try:
+        mark("WORKER_BOUND")
         require(os.getsid(0)==os.getpid(),"externally bounded process group required")
         execute(a.workspace,a.source_commit,a.source_tree,a.budget_minutes)
     except BaseException:
-        print("Granite controlled compatibility failed; no result eligible",flush=True)
+        try:
+            write_failure(a.workspace)
+        except BaseException:
+            pass
         raise SystemExit(1) from None
     print("Granite controlled compatibility receipt derived privately; no grading",flush=True)
 
