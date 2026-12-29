@@ -49,7 +49,7 @@ The [frozen protocol](independent-family-test.md) (commit `7ab6a6e`) names Grani
 | LFM2.5 1.2B | Frozen predictors; checkpoint not named in the protocol | 0.081145 | 0.079377 |
 | MiniCPM5 1B | Retrospective | 0.115744 | 0.113675 |
 
-On the six development checkpoints the [item bootstrap](item-risk-uncertainty.md) gives a difference of -0.001306, 95% interval [-0.001831, -0.000806]. That interval covers item sampling only, not new model families. Lost passes are defined only for items the target's reference passed, so using it means running that reference first. It also needs other models' results on the same item, so it says nothing about unseen prompts.
+On the six development checkpoints the [item bootstrap](item-risk-uncertainty.md) gives a difference of -0.001306, 95% interval [-0.001831, -0.000806]. That interval covers item sampling only, not new model families. Lost passes are defined only for items the target's reference passed, so using the item-difficulty predictor means running that reference first. It also needs other models' results on the same item, so it says nothing about unseen prompts.
 
 ## Where they fail
 
@@ -69,11 +69,11 @@ These are retrospective and were not tested as held-out predictors.
 
 ## Untested
 
-- **The tail-excess test.** It is preregistered on the full six suites and has not run. It needs lower aggregate MAE than both format alone and KL, on both targets, in each of at least two untouched families. Its development errors above are worse than both.
+- **The tail-excess test.** It is preregistered on the full six suites and has not run. It needs lower aggregate MAE than both format alone and KL, on both targets, in each of at least two untouched families. Its development errors above are worse than both. EXAONE 4.0 1.2B, the first candidate in the protocol, has only [five-suite results](exaone4-1.2b-noncoding.md) without coding or KL, which do not count as this test.
 - Any predictor on formats below Q4_K_M for a held-out family.
 - Unseen prompts or tasks, other GPUs, llama.cpp builds or quantization recipes, and run-to-run variation (each variant was run once, greedy).
-- Calibration effects separated from precision: the [controlled recipe study](controlled-recipe-plan.md) has no graded results.
-- The [five-suite study](noncoding-cohort-protocol.md) has no graded run and will not be mixed with these results.
+- Any predictor on the [five-suite results](../noncoding-scores/README.md), which exclude coding and are kept separate from the results above.
+- Whether calibration changes these predictions. The [controlled Qwen3.5-2B study](qwen3.5-2b-controlled-noncoding.md) compared matched layouts with and without calibration on five suites, but tested no predictor.
 
 ## Reproduce
 

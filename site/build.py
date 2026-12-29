@@ -38,10 +38,9 @@ EXCLUSIONS = [
      "models/llama-3.2-1b-instruct.yaml"],
     ["Falcon H1 1.5B and SmolLM3", "Not eligible for the prospective tail-excess test (native tool support).",
      "reports/tail-excess-protocol.md"],
-    ["Five-suite (no coding) study", "No graded run yet; its scores will not be mixed with these.",
-     "reports/noncoding-cohort-protocol.md"],
-    ["Controlled recipe study", "Compatibility checks only; no graded results.",
-     "reports/controlled-recipe-plan.md"],
+    ["Qwen3 1.7B, controlled Qwen3.5-2B and EXAONE 4.0 1.2B",
+     "Five-suite results without coding, kept separate from the six-suite cohorts.",
+     "noncoding-scores/README.md"],
 ]
 
 

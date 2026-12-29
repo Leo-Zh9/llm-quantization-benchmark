@@ -48,7 +48,7 @@
       const tasks = table(
         ["Task category", "Accuracy %", "Correct / items", ref.quant + " reference %", "Change (pp)"],
         data.suites.map((name, i) =>
-          row([name, fixed(q.scores[i], 2), q.passed[i] + " / " + q.items[i], fixed(ref.scores[i], 2), fixed(q.scores[i] - ref.scores[i], 2)])
+          row([name, fixed(q.scores[i], 2), q.passed[i] + " / " + q.items[i], fixed(ref.scores[i], 2), fixed(100 * (q.passed[i] - ref.passed[i]) / q.items[i], 2)])
         )
       );
       const all = table(
@@ -103,7 +103,7 @@
       el("span", { className: "label" }, cohort.label),
       el("p", null, cohort.note),
       el("p", { className: "small" },
-        cohort.checkpoints + " checkpoint(s), " + cohort.configurations + " configurations, " + cohort.outcomes.toLocaleString("en-US") + " task outcomes. ",
+        cohort.checkpoints + (cohort.checkpoints === 1 ? " checkpoint, " : " checkpoints, ") + cohort.configurations + " configurations, " + cohort.outcomes.toLocaleString("en-US") + " task outcomes. ",
         ...cohort.links.flatMap(([text, path]) => [link(text, path), " "])),
       el("div", { className: "controls" }, model.wrapper, quant.wrapper),
       detail,
