@@ -20,8 +20,10 @@ from pathlib import Path
 
 CONTROLLED = "qwen3.5-2b-controlled-noncoding-v1"
 QWEN = "qwen3-1.7b-noncoding-v1"
+EXAONE = "exaone4-1.2b-noncoding-v1"
 ROLES = {CONTROLLED: ("reference", "k-none", "k-cal", "iq-none", "iq-cal", "reference-repeat"),
-         QWEN: ("BF16", "Q8_0", "Q5_K_M", "Q4_K_M")}
+         QWEN: ("BF16", "Q8_0", "Q5_K_M", "Q4_K_M"),
+         EXAONE: ("BF16", "Q8_0", "Q5_K_M", "Q4_K_M")}
 SUITES = ("math", "reasoning", "longctx", "tools", "instruct")
 COUNTS = (120, 120, 36, 80, 80)
 N = sum(COUNTS)
@@ -41,15 +43,26 @@ SCORERS = {"suites.py": "6559bdf7283e680e16654b6a4932e90a8f1965ed32c23e30e586762
            "ifeval.py": "1e349cc168526049bf3e4c87b51a53bcb72ad1695b371dab895da8cd9b30f9e9",
            "client.py": "054b273c4ef6df3874303647d7c299f96dd54152499f6a12183af455223c0041"}
 COMPATIBILITY = {CONTROLLED: (417677, "d3e2281793c06cafcefc5b4b7bc0096dcfd9fd749ace0fc7717a7c3d17cdd90a"),
-                 QWEN: (17530, "0bf70947907f30c617fac59eda64230b91f530c007f4344ba7066f8d9381d9b5")}
+                 QWEN: (17530, "0bf70947907f30c617fac59eda64230b91f530c007f4344ba7066f8d9381d9b5"),
+                 EXAONE: (3083, "61b341c6fc52eef67b566b34d1a3a1e52a4c8f6df5eacfd48e25dc1b9388f083")}
 REVISIONS = {CONTROLLED: "f6d5376be1edb4d416d56da11e5397a961aca8ae",
-             QWEN: "d7f544eead698dbd1f15126ef60b45a1e1933222"}
+             QWEN: "d7f544eead698dbd1f15126ef60b45a1e1933222",
+             EXAONE: "162446400ea4596377a3ce1d3ddffa32971af0a6"}
 QWEN_PINS = (
     (3447349568, "3412cc86f04dd7b49cb5fe05249690a95d643ee0f1f980cd5e777a8f40eb37f9"),
     (1834426944, "0becaa825564295d82e9af4d008bca5f8b7f5f73bf1c6a0b58f7c53ef26b47fd"),
     (1257880128, "b0949de5b2e06cbed6aa96517f9bd8afb334584b6f95ee83479292ff4bdd8ed3"),
     (1107409472, "b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897"),
 )
+EXAONE_PINS = (
+    (2563248416, "a8fb80177b4d16ac77d3ceb8fd4831058358ad4aee6fadc800e24797eef78b88"),
+    (1363939616, "cc0b2a3f447e134cafd2853104d06227122cc280f4c9fee8c90172066174ef04"),
+    (929616160, "8a7e39590e2686d990e6597f8dc95781aa084eb280c36ddd46d88dd759404972"),
+    (812437792, "7b5e753540183ae4d56e6febd9b48cdd944de53386e6faa8f51c8f98cb2b47df"),
+)
+EXAONE_REFERENCE = (2563254720, "e2c36b923a77e0d39cd7b6c3da7a2e0b6738de5710be38995bde537dcc4428b0")
+EXAONE_REPO = "LGAI-EXAONE/EXAONE-4.0-1.2B-GGUF"
+EXAONE_LICENSE = "EXAONE AI Model License Agreement 1.2 - NC"
 CONTROLLED_SOURCE = (3775709216, "dc11be2ca4519954a3e4b013ef59497b5522209987d67891851113eda89619f1")
 CONTROLLED_REFERENCE = (3775715232, "f35ef1206b83460c1f47de89bbe80f2733b77d05f6d9f23f8c06a37f114d266e")
 CONTROLLED_LAYOUTS = {
@@ -120,9 +133,10 @@ def file_pin(value):
 
 def protocol(cohort, source_commit, source_tree):
     require(cohort in ROLES and digest(source_commit, 40) and digest(source_tree, 40), "invalid source pins")
-    return {"schema_version": 1, "cohort": cohort, "source_commit": source_commit, "source_tree": source_tree,
+    result = {"schema_version": 1, "cohort": cohort, "source_commit": source_commit, "source_tree": source_tree,
             "protocol_commit": PROTOCOL_COMMIT, "protocol_tree": PROTOCOL_TREE, "build": BUILD,
-            "model_repo": "unsloth/Qwen3.5-2B-GGUF" if cohort == CONTROLLED else "unsloth/Qwen3-1.7B-GGUF",
+            "model_repo": {CONTROLLED: "unsloth/Qwen3.5-2B-GGUF", QWEN: "unsloth/Qwen3-1.7B-GGUF",
+                           EXAONE: EXAONE_REPO}[cohort],
             "model_revision": REVISIONS[cohort],
             "compatibility": {"bytes": COMPATIBILITY[cohort][0], "sha256": COMPATIBILITY[cohort][1]},
             "inputs": dict(INPUTS), "scorers": dict(SCORERS), "included_suites": list(range(1, 6)),
@@ -135,18 +149,25 @@ def protocol(cohort, source_commit, source_tree):
             "kl_chunks": 40 if cohort == QWEN else None,
             "kl_full_offload_attested": False if cohort == QWEN else None,
             "throughput_full_offload_requested": True}
+    if cohort == EXAONE:
+        result["model_license"] = EXAONE_LICENSE
+    return result
 
 
 def validate_provenance(cohort, p):
-    keys(p, ("gpu", "binaries", "roles", "generation" if cohort == CONTROLLED else "reference_logits"))
+    extra = ("generation",) if cohort == CONTROLLED else ("reference_logits",) if cohort == QWEN else ()
+    keys(p, ("gpu", "binaries", "roles", *extra))
     gpu = p["gpu"]
     keys(gpu, ("name", "physical_index", "vram_mib", "driver", "same_device_verified"))
     require(gpu["name"] == "Tesla T4" and type(gpu["physical_index"]) is int and gpu["physical_index"] == 0
             and integer(gpu["vram_mib"], 14000, 16384) and gpu["same_device_verified"] is True
             and type(gpu["driver"]) is str and re.fullmatch(r"[0-9]{1,4}(?:\.[0-9]{1,4}){1,3}", gpu["driver"]),
             "invalid GPU provenance")
-    bins = ("llama-server", "llama-quantize", "llama-bench",
-            "llama-imatrix" if cohort == CONTROLLED else "llama-perplexity")
+    bins = ("llama-server", "llama-quantize", "llama-bench")
+    if cohort == CONTROLLED:
+        bins += ("llama-imatrix",)
+    elif cohort == QWEN:
+        bins += ("llama-perplexity",)
     keys(p["binaries"], bins)
     require(all(digest(x) for x in p["binaries"].values()), "invalid binary pins")
     require(type(p["roles"]) is list and len(p["roles"]) == len(ROLES[cohort]), "incomplete role provenance")
@@ -158,10 +179,12 @@ def validate_provenance(cohort, p):
         if cohort == CONTROLLED:
             expected += ["packed_sha256", "bits_per_parameter"]
         else:
-            expected += ["source_artifact", "kl"]
+            expected += ["source_artifact"]
+            if cohort == QWEN:
+                expected += ["kl"]
         keys(role, expected)
         file_pin(role["artifact"])
-        layers = 25 if cohort == CONTROLLED else 29
+        layers = {CONTROLLED: 25, QWEN: 29, EXAONE: 31}[cohort]
         require(integer(role["role_id"], i, i) and integer(role["task_layers"], layers, layers)
                 and integer(role["native_json"], 0, 80),
                 "invalid task attestation")
@@ -179,7 +202,7 @@ def validate_provenance(cohort, p):
             require(digest(role["packed_sha256"]) and type(role["bits_per_parameter"]) is float
                     and role["bits_per_parameter"] == CONTROLLED_BITS[i],
                     "invalid recipe role")
-        else:
+        elif cohort == QWEN:
             pin = role["source_artifact"]
             file_pin(pin)
             require((pin["bytes"], pin["sha256"]) == QWEN_PINS[i]
@@ -194,8 +217,17 @@ def validate_provenance(cohort, p):
                         and number(kl["kld_mean"], 0, kl["kld_max"])
                         and number(kl["kld_p99"], 0, kl["kld_max"])
                         and number(kl["same_top_p"], 0, 100), "invalid KL metrics")
+        else:
+            pin = role["source_artifact"]
+            file_pin(pin)
+            expected_local = EXAONE_REFERENCE if i == 0 else EXAONE_PINS[i]
+            require((pin["bytes"], pin["sha256"]) == EXAONE_PINS[i]
+                    and (role["artifact"]["bytes"], role["artifact"]["sha256"]) == expected_local,
+                    "EXAONE model or converted reference differs")
     if cohort == QWEN:
         file_pin(p["reference_logits"])
+        require(all(r["native_json"] > 0 for r in p["roles"]), "native compatibility missing")
+    elif cohort == EXAONE:
         require(all(r["native_json"] > 0 for r in p["roles"]), "native compatibility missing")
     else:
         a, b = p["roles"][0], p["roles"][5]
