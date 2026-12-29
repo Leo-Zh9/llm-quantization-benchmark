@@ -1,7 +1,7 @@
 """Kaggle wrapper for the preregistered five-suite runners.
 
 Protocols: reports/noncoding-cohort-protocol.md and, for Nemotron,
-reports/nemotron-3-nano-4b-noncoding-runner.md. This process stages the owner's
+reports/nemotron-3-nano-4b-noncoding-runner.md. This process stages the
 prerequisites in private scratch, proves two T4s, runs one allowlisted runner in
 its own process group under the wall cap, deletes all scratch, and only then
 publishes the verified scores-only archive. It can start no other benchmark.
@@ -126,7 +126,7 @@ def check_checkout(commit, tree):
 
 
 def read_prerequisite(path, cohort):
-    """Read the owner's compatibility file and check its pinned length and hash."""
+    """Read the cohort's compatibility file and check its pinned length and hash."""
     size, digest = evidence.COMPATIBILITY[cohort.name]
     try:
         fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
