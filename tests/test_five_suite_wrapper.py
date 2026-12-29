@@ -13,9 +13,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from qrc import controlled_noncoding, data, gpu_probe, llama, noncoding_runner as runtime
-from qrc import noncoding_scores as evidence, qwen17_noncoding
-from test_noncoding_scores import SOURCE, members
+from qrc import controlled_noncoding, data, gpu_probe, llama, nemotron_noncoding
+from qrc import noncoding_runner as runtime, noncoding_scores as evidence, qwen17_noncoding
+from test_noncoding_scores import SOURCE
 
 REPO = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location("five_suite_wrapper",
@@ -26,7 +26,8 @@ spec.loader.exec_module(wrapper)
 
 PRIOR = b"synthetic compatibility evidence"
 REAL_PROBE = wrapper.probe_receipt
-RUNNERS = {"controlled": controlled_noncoding, "qwen17": qwen17_noncoding}
+RUNNERS = {"controlled": controlled_noncoding, "qwen17": qwen17_noncoding,
+           "nemotron": nemotron_noncoding}
 
 
 def receipt(count=2, name="Tesla T4"):
@@ -67,7 +68,7 @@ def job(request, tmp_path, monkeypatch):
     monkeypatch.setitem(evidence.COMPATIBILITY, cohort.name,
                         (len(PRIOR), hashlib.sha256(PRIOR).hexdigest()))
     monkeypatch.setattr(wrapper, "probe_receipt", lambda *_: receipt())
-    raw = evidence.archive_bytes(members(cohort.name))
+    raw = evidence.archive_bytes({"summary.json": b"synthetic"})  # never verified here
     monkeypatch.setattr(evidence, "verify_archive", lambda *_: None)
     # renameat2 is Linux-only; keep its no-overwrite behaviour.
     def rename(fd, staged, name):
@@ -302,10 +303,14 @@ def test_sources_name_no_coding_entry_point():
 def test_caps_and_pins_match_protocol():
     protocol = (REPO / "reports" / "noncoding-cohort-protocol.md").read_text()
     assert "controlled outer 240/internal at most 225; Qwen3 outer 180/internal at most 165" in protocol
-    assert [(c.outer_minutes, c.inner_max) for c in wrapper.COHORTS.values()] == [(240, 225), (180, 165)]
-    for cohort in wrapper.COHORTS.values():
+    nemotron = (REPO / "reports" / "nemotron-3-nano-4b-noncoding-runner.md").read_text()
+    assert "outer wall limit 240 minutes, inner run at most 225 minutes" in nemotron
+    assert {k: (c.outer_minutes, c.inner_max) for k, c in wrapper.COHORTS.items()} == {
+        "controlled": (240, 225), "qwen17": (180, 165), "nemotron": (240, 225)}
+    for key, cohort in wrapper.COHORTS.items():
         size, digest = evidence.COMPATIBILITY[cohort.name]
-        assert digest in protocol and f"{size} bytes" in protocol
+        text = nemotron.replace("3,085-byte", "3085 bytes") if key == "nemotron" else protocol
+        assert digest in text and f"{size} bytes" in text
 
 
 @pytest.mark.parametrize("timeout", [False, True])

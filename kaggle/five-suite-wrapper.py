@@ -1,6 +1,7 @@
-"""Kaggle wrapper for the two preregistered five-suite runners.
+"""Kaggle wrapper for the preregistered five-suite runners.
 
-Protocol: reports/noncoding-cohort-protocol.md. This process stages the owner's
+Protocols: reports/noncoding-cohort-protocol.md and, for Nemotron,
+reports/nemotron-3-nano-4b-noncoding-runner.md. This process stages the owner's
 prerequisites in private scratch, proves two T4s, runs one allowlisted runner in
 its own process group under the wall cap, deletes all scratch, and only then
 publishes the verified scores-only archive. It can start no other benchmark.
@@ -41,6 +42,8 @@ COHORTS = {
                          ("llama-server", "llama-imatrix", "llama-quantize", "llama-bench")),
     "qwen17": Cohort(evidence.QWEN, "qrc.qwen17_noncoding", 180, 90, 165,
                      ("llama-server", "llama-quantize", "llama-perplexity", "llama-bench")),
+    "nemotron": Cohort(evidence.NEMOTRON, "qrc.nemotron_noncoding", 240, 90, 225,
+                       ("llama-server", "llama-quantize", "llama-bench")),
 }
 PROBE_MODULE = "qrc.gpu_probe"
 PROBE_MODE = "nvml-cuda-v1"
@@ -243,7 +246,7 @@ def check_two_t4(receipt):
 
 def run(cohort_key, workspace, compatibility, llama_source, commit, tree, quota_hours, started,
         *, scratch=SCRATCH, output=OUTPUT, checkout=CHECKOUT):
-    require(cohort_key in COHORTS, "only the controlled and qwen17 five-suite cohorts exist")
+    require(cohort_key in COHORTS, "unknown five-suite cohort")
     cohort = COHORTS[cohort_key]
     stage("workspace")
     workspace = check_workspace(workspace, scratch, checkout)
