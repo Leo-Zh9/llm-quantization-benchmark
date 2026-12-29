@@ -2,25 +2,29 @@
 
 Every new open-weight model ships with a dozen GGUF quants, and the advice on which one to download is mostly anecdotes and perplexity numbers. Perplexity and KL divergence don't always track what I care about: whether the model still writes working code, gets the math right, calls tools correctly and follows instructions.
 
-The research question is whether cheap measures of quantization damage can predict the loss of specific capabilities across model families and sizes. Each ladder uses the same tasks and llama.cpp build, compared with its own 16-bit reference.
+The research question is whether cheap measures of quantization damage can predict the loss of specific capabilities across model families and sizes.
 
-Scores are kept per item, so the comparison shows which answers changed and not only how the average moved. Cheap predictors of the damage (KL, top-1 disagreement, item difficulty) are tested against the real task outcomes, including on a Granite checkpoint whose outcomes did not exist when the [protocol was frozen](reports/independent-family-test.md).
+## Approach
 
-## Found so far
+Every quant in a ladder runs the same tasks on the same llama.cpp build and is compared with its model's own 16-bit reference. Scores are kept per item, so the comparison shows which answers changed and not only how the average moved.
+
+The cheap measures (KL divergence, top-1 disagreement, item difficulty) are tested against the real task outcomes, including on a Granite checkpoint whose outcomes did not exist when the [protocol was frozen](reports/independent-family-test.md).
+
+## Results
 
 The comparable six-suite dataset has 35,088 graded outcomes across 68 configurations (11 checkpoints).
 
-- **No predictor yet replaces running the tasks.** Normalized KL did worse than knowing the quant format alone on the development checkpoints, and only slightly better in aggregate on three later ones, where it still missed most of a sharp Q4 loss. Item difficulty helps a little, only for questions already in the benchmark whose reference result on the target model is known. Full numbers and what is untested: [predictor conclusion](reports/predictor-conclusion.md).
+- **No predictor yet replaces running the tasks.** Normalized KL did worse than knowing the quant format alone on the development checkpoints. It did only slightly better in aggregate on three later ones, where it still missed most of a sharp Q4 loss. Item difficulty helps a little, and only for questions already in the benchmark whose reference result on the target model is known. Full numbers and what is untested: [predictor conclusion](reports/predictor-conclusion.md).
 - **The same format name can cost very different amounts.** Q4_K_M changed six-suite macro accuracy by -0.49 percentage points on Qwen3.5 4B and -12.99 on MiniCPM5 1B.
 - **A flat average can hide changed answers.** Qwen3.5 4B Q8_0 scored 475 of 516, the same as its reference, after [losing 10 correct answers and gaining 10](reports/comparing-models.md).
 
-These come from one greedy run per variant with thinking off, measured on one Tesla T4. They are not significance tests across models.
+These come from one greedy run per quant with thinking off, measured on a Tesla T4. They are not significance tests across models.
 
-## Reproduce without a GPU
+## Reproduce
 
-These read committed results and run no model:
+These commands read committed results. They run no model and need no GPU:
 
-```sh
+```bash
 pip install -r requirements.txt
 python -m qrc.scores             # verify the 14,448 score-only outcomes
 python -m qrc audit qwen3.5-2b   # check one ladder against the frozen inputs
@@ -28,11 +32,11 @@ python -m qrc.tail_excess        # format, KL and tail-excess errors, 6 developm
 python -m qrc.minicpm_holdout    # Granite, LFM2.5 and MiniCPM5
 ```
 
-The [other predictor commands](reports/predictor-conclusion.md#reproduce) are listed with the conclusion. [`site/index.html`](site/index.html) shows accuracy, memory and speed by cohort; open it in a browser from a clone. To run new measurements, see [Adding a model](#adding-a-model). The test suite (`python -m pytest -q`, with pytest installed) uses Linux system calls; CI runs it on Ubuntu.
+The [other predictor commands](reports/predictor-conclusion.md#reproduce) are listed with the conclusion. [`site/index.html`](site/index.html) shows accuracy, memory and speed by cohort; open it in a browser from a clone. The test suite (`python -m pytest -q`, with pytest installed) uses Linux system calls; CI runs it on Ubuntu. To run new measurements, see [Adding a model](#adding-a-model).
 
 ## Which quant should I download?
 
-Recommended quant per VRAM budget: the smallest file within 1 point of the best quality that fits, leaving 0.5 GB for the desktop, at 8k context. "Quality drops at" is the largest quant that keeps under 95% of full-precision task scores overall, or under 85% on any single suite, since one broken skill (say, tool calling) is what bites in practice. Click a model for the full table.
+Recommended quant per VRAM budget: the smallest file within 1 point of the best quality that fits, leaving 0.5 GB for the desktop, at 8k context. "Quality drops at" is the largest quant that keeps under 95% of the 16-bit reference's task scores overall, or under 85% on any single suite, since one broken skill (say, tool calling) is what bites in practice. Click a model for the full table.
 
 <!-- report:start -->
 | Model | Released | Params | 6 GB | 8 GB | 12 GB | 16 GB | 24 GB | Quality drops at | Protocol |
@@ -54,7 +58,7 @@ For every quant in the published six-suite ladders:
 |---|---|
 | VRAM | llama.cpp's own CUDA buffer total (weights + KV cache + compute) at 8k and 32k context, all layers on the GPU |
 | tok/s | `llama-bench`, 128-token generation and 512-token prefill, 3 reps |
-| KLD, top-1 same | `llama-perplexity --kl-divergence` against the encoded full-precision log probabilities on 40×512 tokens of wikitext-2 |
+| KLD, top-1 same | `llama-perplexity --kl-divergence` against the 16-bit reference's encoded log probabilities on 40×512 tokens of wikitext-2 |
 | Coding | 80 HumanEval problems, generated code executed against the reference tests |
 | Math | 120 GSM8K problems, exact final answer |
 | Reasoning | 120 BIG-Bench Hard items (boolean expressions, dates, logical deduction, shuffled objects, multistep arithmetic, web of lies) |
@@ -62,7 +66,7 @@ For every quant in the published six-suite ladders:
 | Tools | 80 BFCL v4 cases (simple + multiple-function), function name and arguments must match |
 | Instr. | 80 IFEval prompts, prompt-level strict |
 
-Quality is reported as the % of the full-precision score each quant keeps. I also report **flips**, the share of items whose pass/fail changed vs full precision. Two quants can have the same average while one quietly breaks a different 8% of answers, and flips catch that. Each model report also shows how many previously correct answers were lost and how many previously incorrect answers were recovered, both overall and by suite. A near-flat score can hide both kinds of changes.
+Quality is reported as the % of the 16-bit reference score each quant keeps. I also report **flips**, the share of items whose pass/fail changed vs the reference. Two quants can have the same average while one quietly breaks a different 8% of answers, and flips catch that. Each model report also shows how many previously correct answers were lost and how many previously incorrect answers were recovered, both overall and by suite. A near-flat score can hide both kinds of changes.
 
 Ground rules:
 
@@ -101,9 +105,9 @@ These are compatibility exclusions, not zero task scores or quantization failure
 
 The steps below describe the original six-suite harness. New coding evaluations require a verified isolation gate before any generated code execution; until then, stop at compatibility checks. The [five-suite protocol](reports/noncoding-cohort-protocol.md) uses separate runners without coding; do not substitute the original runner for them.
 
-1. Add `models/<slug>.yaml`: the Hugging Face repo, the full-precision file as `reference`, and the quant files to grade.
-2. Commit and push it, then run [`kaggle/run.ipynb`](kaggle/run.ipynb) on Kaggle with `MODEL = "<slug>"` (Save Version → Save & Run All, GPU T4 ×2, internet on). Keep `SMOKE = True` to check compatibility, speed, VRAM, tool calls and all 36 long-context cases on the reference. Set it to `False` for a full six-suite ladder only after the runner uses the verified coding-isolation implementation and the full run is authorized. The five-suite study uses its own runners.
-3. Only after an authorized, isolation-verified full six-suite run completes, download `results.zip` privately and audit it locally:
+1. Add `models/<slug>.yaml`: the Hugging Face repo, the 16-bit file as `reference`, and the quant files to grade.
+2. Commit and push it, then run [`kaggle/run.ipynb`](kaggle/run.ipynb) on Kaggle with `MODEL = "<slug>"` (Save Version → Save & Run All, GPU T4 ×2, internet on). Keep `SMOKE = True` to check compatibility, speed, VRAM, tool calls and all 36 long-context cases on the reference. Set it to `False` for a full six-suite ladder only after the runner uses the verified coding-isolation implementation. The five-suite study uses its own runners.
+3. After an isolation-verified full six-suite run completes, download `results.zip` privately and audit it locally:
 
 ```
 python -m qrc ingest results.zip
@@ -115,7 +119,7 @@ To check an existing run without a GPU: `python -m qrc audit <slug>` (add `--ful
 
 To measure speed on your own GPU instead: `python -m qrc speed <slug>` adds a column for that card.
 
-## Layout
+## Repository layout
 
 ```
 models/       one YAML per model
