@@ -210,6 +210,16 @@ def test_clock_quota_and_existing_output(job, monkeypatch, case):
         assert job.final.read_text() == "existing"
 
 
+@pytest.mark.parametrize("error", [OSError, AttributeError])
+def test_output_without_atomic_rename_is_refused_first(job, monkeypatch, error):
+    def rename(*_):
+        raise error
+    monkeypatch.setattr(evidence, "rename_fresh", rename)
+    monkeypatch.setattr(wrapper, "probe_receipt", lambda *_: pytest.fail("GPU probe started"))
+    refused(job, "atomic rename")
+    assert not list(job.output.iterdir())
+
+
 def test_setup_overrun_leaves_too_little_time(job, monkeypatch):
     started_ago(job, monkeypatch, (job.cohort.outer_minutes - job.cohort.inner_min) * 60)
     refused(job, "too little")
@@ -293,7 +303,8 @@ def test_caps_and_pins_match_protocol():
     protocol = (REPO / "reports" / "noncoding-cohort-protocol.md").read_text()
     assert "controlled outer 240/internal at most 225; Qwen3 outer 180/internal at most 165" in protocol
     assert [(c.outer_minutes, c.inner_max) for c in wrapper.COHORTS.values()] == [(240, 225), (180, 165)]
-    for size, digest in evidence.COMPATIBILITY.values():
+    for cohort in wrapper.COHORTS.values():
+        size, digest = evidence.COMPATIBILITY[cohort.name]
         assert digest in protocol and f"{size} bytes" in protocol
 
 

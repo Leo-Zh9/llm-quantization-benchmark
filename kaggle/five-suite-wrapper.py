@@ -10,6 +10,7 @@ import argparse
 import hashlib
 import json
 import os
+import secrets
 import shutil
 import signal
 import stat
@@ -91,6 +92,27 @@ def check_clock(cohort, started, quota_hours):
             and time.monotonic() - started < cohort.outer_minutes * 60,
             "invalid or expired session start")
     return started + cohort.outer_minutes * 60
+
+
+def check_output(output, destination):
+    """Try the publisher's rename now. After the run, a failure would lose the scores."""
+    require(output.is_dir() and not os.path.lexists(destination),
+            "output directory is missing or already holds a result")
+    name = ".output-check-" + secrets.token_hex(16)
+    try:
+        directory = evidence.open_directory(output)
+        try:
+            os.close(os.open(name, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600,
+                             dir_fd=directory))
+            evidence.rename_fresh(directory, name, name + "-renamed")
+            os.fsync(directory)
+        finally:
+            for left in (name, name + "-renamed"):
+                if evidence.entry(directory, left) is not None:
+                    os.unlink(left, dir_fd=directory)
+            os.close(directory)
+    except (AttributeError, OSError, ValueError):
+        raise Refused("output directory cannot take an atomic rename") from None
 
 
 def check_checkout(commit, tree):
@@ -230,8 +252,7 @@ def run(cohort_key, workspace, compatibility, llama_source, commit, tree, quota_
         stage("preconditions")
         deadline = check_clock(cohort, started, quota_hours)
         destination = output / f"{cohort.name}-scores.zip"
-        require(output.is_dir() and not os.path.lexists(destination),
-                "output directory is missing or already holds a result")
+        check_output(output, destination)
         check_checkout(commit, tree)
         raw_prior = read_prerequisite(compatibility, cohort)
         prior = workspace / "compatibility"
