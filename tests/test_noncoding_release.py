@@ -2,7 +2,7 @@
 from hashlib import sha256
 from pathlib import Path
 
-from qrc.noncoding_scores import CONTROLLED, EXAONE, QWEN, verify_archive
+from qrc.noncoding_scores import CONTROLLED, EXAONE, NEMOTRON, QWEN, verify_archive
 
 
 def test_qwen17_score_archive():
@@ -81,5 +81,39 @@ def test_exaone_score_archive():
     roles = summary["provenance"]["roles"]
     assert [r["native_json"] for r in roles] == [80] * 4
     assert all(r["task_layers"] == 31 and r["vram_layers"] == [31, 31] for r in roles)
+    assert summary["kl_chunks"] is None
+    assert summary["kl_full_offload_attested"] is None
+
+
+def test_nemotron_score_archive():
+    path = Path(__file__).resolve().parents[1] / "noncoding-scores" / f"{NEMOTRON}-scores.zip"
+    raw = path.read_bytes()
+    assert len(raw) == 20504
+    assert sha256(raw).hexdigest() == "27f84f067b9757de3c5466539c6d424cb00733d7658a70c85a0c79db996093b4"
+    summary = verify_archive(raw, NEMOTRON, "a761b5ccc799e2e618107d42b6508c9b5a472101",
+                             "8e1e888be769ecb29070f24ce72f8f653fd80a98")
+    assert summary["included_suites"] == [1, 2, 3, 4, 5]
+    assert summary["excluded_suites"] == [0]
+    assert summary["coding_executed"] is False
+    assert summary["total_requests"] == 1744
+    assert summary["role_order"] == ["BF16", "Q8_0", "Q5_K_M", "Q4_K_M"]
+    conditions = summary["analysis"]["conditions"]
+    assert [row["correct"] for row in conditions] == [355, 353, 358, 354]
+    assert [[x["correct"] for x in row["suites"]] for row in conditions] == [
+        [100, 75, 36, 77, 67], [98, 77, 36, 76, 66],
+        [101, 78, 36, 76, 67], [99, 77, 36, 75, 67],
+    ]
+    assert [sum(x["lost"] for x in row["suites"]) for row in conditions] == [0, 7, 8, 10]
+    assert [sum(x["gained"] for x in row["suites"]) for row in conditions] == [0, 5, 11, 9]
+    assert all(row["suites"][2]["discordant"] == 0 for row in conditions)
+    assert [round(row["macro_accuracy_pct"], 6) for row in conditions] == [
+        85.166667, 84.666667, 85.583333, 84.833333,
+    ]
+    contrasts = summary["analysis"]["contrasts"]
+    assert [round(contrasts[str(i)]["macro_pp"], 6) for i in (1, 2, 3)] == [-0.5, 0.416667, -0.333333]
+    assert all(lo <= 0 <= hi for lo, hi in (v["macro_interval_pp"] for v in contrasts.values()))
+    roles = summary["provenance"]["roles"]
+    assert [r["native_json"] for r in roles] == [80] * 4
+    assert all(r["task_layers"] == 43 and r["vram_layers"] == [43, 43] for r in roles)
     assert summary["kl_chunks"] is None
     assert summary["kl_full_offload_attested"] is None
