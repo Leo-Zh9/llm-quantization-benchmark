@@ -13,11 +13,13 @@ from .config import load_model
 SIZES={0:1,1:1,2:2,3:2,4:4,5:4,6:4,7:1,10:8,11:8,12:8}
 FORMATS={0:"B",1:"b",2:"H",3:"h",4:"I",5:"i",6:"f",7:"?",10:"Q",11:"q",12:"d"}
 # llama.cpp b13350 GGML_QUANT_SIZES, only the types used in the inspected ladders.
-BLOCKS={0:("F32",1,4),1:("F16",1,2),30:("BF16",1,2),8:("Q8_0",32,34),12:("Q4_K",256,144),13:("Q5_K",256,176),14:("Q6_K",256,210),23:("IQ4_XS",256,136)}
+BLOCKS={0:("F32",1,4),1:("F16",1,2),30:("BF16",1,2),6:("Q5_0",32,22),7:("Q5_1",32,24),8:("Q8_0",32,34),12:("Q4_K",256,144),13:("Q5_K",256,176),14:("Q6_K",256,210),23:("IQ4_XS",256,136)}
 PREFIX_BYTES=16*1024*1024
 
 
-def inspect(data):
+def inspect(data, *, model_metadata=False):
+    # Model compatibility checks need the embedded chat template and context.
+    # Keep this opt-in: historical recipe hashes use the original projection.
     pos=0
     def read(fmt):
         nonlocal pos
@@ -58,13 +60,24 @@ def inspect(data):
     n_tensors,n_kv=read("QQ")
     if n_tensors>100000 or n_kv>100000:raise ValueError("unreasonable header counts")
     meta={}
+    metadata_keys=set()
     for _ in range(n_kv):
         key=string();kind=read("I")
-        val=value(kind,key.startswith(("general.","quantize.","imatrix.")) or key.endswith((".block_count",".embedding_length")),key=="imatrix.datasets")
+        if model_metadata and key in metadata_keys:
+            raise ValueError("duplicate metadata key")
+        metadata_keys.add(key)
+        keep=key.startswith(("general.","quantize.","imatrix.")) or key.endswith((".block_count",".embedding_length"))
+        if model_metadata:
+            keep=keep or key=="tokenizer.chat_template" or key.endswith(".context_length")
+        val=value(kind,keep,key=="imatrix.datasets")
         if val is not None:meta[key]=val
     tensors=[]
+    tensor_names=set()
     for _ in range(n_tensors):
         name=string();nd=read("I")
+        if model_metadata and (not name or name in tensor_names):
+            raise ValueError("duplicate or empty tensor name")
+        tensor_names.add(name)
         if not 1<=nd<=4:raise ValueError("invalid tensor dimensions")
         dims=[read("Q") for _ in range(nd)]
         kind=read("I");offset=read("Q")
@@ -77,8 +90,8 @@ def inspect(data):
     return {"meta":meta,"tensors":tensors,"parameters_by_type":dict(counts),"header_bytes":header_bytes}
 
 
-def summarize(data, file_bytes):
-    result=inspect(data)
+def summarize(data, file_bytes, *, model_metadata=False):
+    result=inspect(data,model_metadata=model_metadata)
     counts=collections.Counter()
     tensors=result["tensors"]
     spans=[]
@@ -107,7 +120,7 @@ def summarize(data, file_bytes):
             "parameters_by_type":dict(counts),"tensors":tensors,"metadata":result["meta"]}
 
 
-def fetch_header(model, quant):
+def fetch_header(model, quant, *, model_metadata=False):
     if not re.fullmatch(r"[a-f0-9]{40}",model.revision):
         raise ValueError("model revision must be pinned")
     repo=quote(model.repo,safe="/")
@@ -124,7 +137,7 @@ def fetch_header(model, quant):
         data=response.read(end+1)
         if len(data)!=end+1:
             raise ValueError("short prefix response")
-    return summarize(data,total)
+    return summarize(data,total,model_metadata=model_metadata)
 
 
 def main():

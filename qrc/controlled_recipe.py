@@ -93,9 +93,10 @@ def calibration_text(path, archive):
     require_train(path)
 
 
-def local_header(path):
+def local_header(path, *, model_metadata=False):
     with path.open("rb") as stream:
-        return gguf_metadata.summarize(stream.read(gguf_metadata.PREFIX_BYTES), path.stat().st_size)
+        return gguf_metadata.summarize(stream.read(gguf_metadata.PREFIX_BYTES), path.stat().st_size,
+                                       model_metadata=model_metadata)
 
 
 def canonical_shape(dims):
