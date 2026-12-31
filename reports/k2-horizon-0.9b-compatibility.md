@@ -1,6 +1,6 @@
 # K2-Horizon 0.9B prospective compatibility
 
-**Unrun.** This is a compatibility prerequisite for a separate five-suite study, not a grade, throughput result, or entry in the historical predictors or three-model loss-overlap analysis.
+**Historical compatibility plan.** The separate [five-suite grading run](k2-horizon-0.9b-noncoding.md) subsequently completed. This plan is not itself a grade or entry in the historical predictors or three-model loss-overlap analysis.
 
 The publisher's [September 3, 2026 launch](https://ifm.ai/k2/press-release/) includes K2-Horizon 0.9B. The [official model](https://huggingface.co/IFM/K2-Horizon-0.9B/tree/d667db32e733f611f7451679bda97bbd1baa710f) and [official GGUF conversion](https://huggingface.co/IFM/K2-Horizon-0.9B-GGUF/tree/8935f25e917bdae94fb0878ca73811cf5503ffd1) list Apache-2.0. This is the publisher's 0.9B-class dense model; the full stored 1,078,285,824 parameters include embeddings and output, and the GGUF filenames use 1B. No model weights are redistributed.
 
